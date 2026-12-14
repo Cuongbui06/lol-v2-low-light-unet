@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Ket qua chay thu
+out/
+predict_out/
+
+# Du lieu va cong cu ca nhan (khong dua len GitHub)
+data/
+_opencode/
+
+# He dieu hanh / IDE
+.DS_Store
+Thumbs.db
+*.log

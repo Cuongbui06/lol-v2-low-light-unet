@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Kiem tra cu phap Python
+        run: |
+          python -m py_compile app.py predict.py
+          python -m py_compile src/*.py scripts/*.py kaggle/*.py
+
+      - name: Kiem tra JSON hop le
+        run: python -c "import glob, json; files = glob.glob('results/**/*.json', recursive=True); [json.load(open(p, encoding='utf-8')) for p in files]; print(len(files), 'file JSON hop le')"

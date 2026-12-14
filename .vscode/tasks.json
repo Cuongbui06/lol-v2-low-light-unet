@@ -1,0 +1,24 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Chay GUI (web)",
+      "type": "shell",
+      "command": "python",
+      "args": ["app.py"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true },
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      "label": "Kiem tra moi truong",
+      "type": "shell",
+      "command": "python",
+      "args": ["-c", "import torch,cv2,numpy;print('torch',torch.__version__);print('opencv',cv2.__version__);print('numpy',numpy.__version__)"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    }
+  ]
+}

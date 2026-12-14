@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LOL-v2 — Tăng sáng ảnh thiếu sáng</title>
+<style>
+  :root{
+    --bg:#0c0f16;
+    --panel:#131826;
+    --panel-2:#1a2030;
+    --line:#2a3247;
+    --text:#e8ecf6;
+    --muted:#93a0bb;
+    --accent:#7c5cff;
+    --accent-2:#22d3ee;
+    --ok:#34d399;
+    --warn:#fbbf24;
+    --err:#f87171;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+    background:
+      radial-gradient(1200px 600px at 10% -10%,rgba(124,92,255,.18),transparent 60%),
+      radial-gradient(900px 500px at 110% 10%,rgba(34,211,238,.12),transparent 55%),
+      var(--bg);
+    color:var(--text);
+    min-height:100vh;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 22px 64px}
+
+  header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+  .logo{
+    width:42px;height:42px;border-radius:12px;flex:0 0 auto;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    display:grid;place-items:center;font-weight:800;font-size:18px;color:#0b0e14;
+    box-shadow:0 8px 24px rgba(124,92,255,.35);
+  }
+  .titles h1{font-size:20px;margin:0;letter-spacing:.2px}
+  .titles p{margin:3px 0 0;color:var(--muted);font-size:13px}
+  .badge{
+    margin-left:auto;font-size:12.5px;color:var(--muted);
+    background:rgba(255,255,255,.04);border:1px solid var(--line);
+    padding:7px 12px;border-radius:999px;white-space:nowrap;
+  }
+  .badge b{color:var(--text);font-weight:600}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:7px;
+       box-shadow:0 0 0 3px rgba(52,211,153,.15)}
+
+  .panel{
+    background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.01));
+    border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px;
+  }
+
+  /* ---------------- dropzone ---------------- */
+  .dropzone{
+    position:relative;display:grid;place-items:center;text-align:center;
+    padding:52px 22px;border:2px dashed #33405c;border-radius:14px;
+    cursor:pointer;transition:.18s ease;background:rgba(124,92,255,.03);
+    outline:none;
+  }
+  .dropzone:hover,.dropzone:focus-visible{border-color:var(--accent);background:rgba(124,92,255,.07)}
+  .dropzone.drag{border-color:var(--accent-2);background:rgba(34,211,238,.09);transform:scale(1.005)}
+  .dropzone .icon{
+    width:56px;height:56px;border-radius:50%;display:grid;place-items:center;margin-bottom:14px;
+    background:rgba(124,92,255,.14);border:1px solid rgba(124,92,255,.35);
+  }
+  .dropzone h2{margin:0 0 6px;font-size:18px}
+  .dropzone p{margin:3px 0;color:var(--muted);font-size:13.5px}
+  .dropzone .hint{font-size:12px;color:#6c7a97;margin-top:10px}
+  kbd{
+    background:#20283a;border:1px solid #33405c;border-bottom-width:2px;border-radius:6px;
+    padding:1px 6px;font-family:Consolas,monospace;font-size:12px;color:#c9d3ea
+  }
+
+  /* ---------------- toolbar ---------------- */
+  .toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+  .switch{display:flex;align-items:center;gap:9px;cursor:pointer;user-select:none;font-size:13.5px}
+  .switch input{appearance:none;width:38px;height:22px;border-radius:999px;background:#2b3347;
+    position:relative;cursor:pointer;transition:.18s;border:1px solid #3a4560;margin:0}
+  .switch input:checked{background:linear-gradient(135deg,var(--accent),#5b7cfa);border-color:transparent}
+  .switch input::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;
+    background:#fff;transition:.18s}
+  .switch input:checked::after{left:18px}
+  select,button{font:inherit}
+  select{
+    background:var(--panel-2);color:var(--text);border:1px solid var(--line);
+    padding:9px 12px;border-radius:10px;font-size:13px;cursor:pointer
+  }
+  select:disabled{opacity:.45;cursor:not-allowed}
+  button{
+    background:var(--panel-2);color:var(--text);border:1px solid var(--line);
+    padding:9px 14px;border-radius:10px;font-size:13.5px;cursor:pointer;transition:.15s
+  }
+  button:hover{border-color:#43507a;background:#212a3d}
+  button.primary{
+    background:linear-gradient(135deg,var(--accent),#4f7cff);border-color:transparent;
+    color:#fff;font-weight:600;box-shadow:0 8px 22px rgba(79,124,255,.3)
+  }
+  button.primary:hover{filter:brightness(1.08)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .spacer{flex:1}
+
+  /* ---------------- compare ---------------- */
+  .compare{
+    position:relative;border-radius:14px;overflow:hidden;background:#05070c;
+    border:1px solid var(--line);--pos:50%;touch-action:none;user-select:none;
+  }
+  .compare img{display:block;width:100%;height:auto;pointer-events:none}
+  .compare .after{
+    position:absolute;inset:0;width:100%;height:100%;
+    clip-path:inset(0 0 0 var(--pos));
+  }
+  .compare .divider{
+    position:absolute;top:0;bottom:0;left:var(--pos);width:2px;background:#fff;
+    box-shadow:0 0 12px rgba(0,0,0,.7);pointer-events:none
+  }
+  .compare .divider::after{
+    content:"↔";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    width:36px;height:36px;border-radius:50%;background:#fff;color:#111;
+    display:grid;place-items:center;font-size:15px;font-weight:700;
+    box-shadow:0 4px 14px rgba(0,0,0,.45)
+  }
+  .tag{
+    position:absolute;top:12px;font-size:11.5px;letter-spacing:.4px;text-transform:uppercase;
+    background:rgba(5,7,12,.65);border:1px solid rgba(255,255,255,.14);
+    padding:4px 9px;border-radius:999px;color:#dfe7f7;backdrop-filter:blur(6px)
+  }
+  .tag.left{left:12px}
+  .tag.right{right:12px}
+  .hintline{color:var(--muted);font-size:12.5px;margin:10px 2px 0;display:flex;gap:14px;flex-wrap:wrap}
+  .hintline span{display:inline-flex;align-items:center;gap:6px}
+
+  /* ---------------- stats ---------------- */
+  .grid{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;margin-top:18px}
+  @media (max-width:860px){.grid{grid-template-columns:1fr}}
+  .card{background:rgba(255,255,255,.02);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .card h3{margin:0 0 12px;font-size:13px;letter-spacing:.5px;text-transform:uppercase;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{padding:8px 6px;text-align:right;border-bottom:1px solid rgba(255,255,255,.06)}
+  th:first-child,td:first-child{text-align:left}
+  thead th{color:var(--muted);font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+  tbody tr:last-child td{border-bottom:none}
+  td.delta.up{color:var(--ok)}
+  td.delta.down{color:var(--err)}
+  td.delta.flat{color:var(--muted)}
+  .metric-help{font-size:11.5px;color:#6c7a97;margin-top:10px;line-height:1.55}
+  .kv{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:6px 0;
+      border-bottom:1px solid rgba(255,255,255,.06)}
+  .kv:last-child{border-bottom:none}
+  .kv span{color:var(--muted)}
+  .kv b{font-weight:600;font-variant-numeric:tabular-nums}
+
+  /* ---------------- states ---------------- */
+  #resultPanel[hidden],#uploadPanel[hidden],#emptyNote[hidden]{display:none}
+  .loading{
+    display:flex;align-items:center;gap:12px;justify-content:center;
+    padding:34px;color:var(--muted);font-size:14px;
+  }
+  .spinner{width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,255,255,.15);
+    border-top-color:var(--accent-2);animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);
+    background:#2a1420;border:1px solid rgba(248,113,113,.45);color:#ffd7d7;
+    padding:12px 16px;border-radius:12px;font-size:13.5px;max-width:min(680px,92vw);
+    box-shadow:0 12px 40px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:.2s;
+    z-index:50
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  footer{margin-top:26px;color:#66738f;font-size:12.5px;line-height:1.6}
+  footer b{color:#93a0bb;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="logo">L2</div>
+    <div class="titles">
+      <h1>Tăng sáng ảnh thiếu sáng — LOL-v2</h1>
+      <p>UNet + hậu xử lý cổ điển · kéo thả 1 ảnh, nhận 1 ảnh đã chỉnh</p>
+    </div>
+    <div class="badge" id="ckptBadge"><span class="dot"></span>đang tải thông tin…</div>
+  </header>
+
+  <!-- ================= UPLOAD ================= -->
+  <section class="panel" id="uploadPanel">
+    <div class="dropzone" id="dropzone" tabindex="0" role="button"
+         aria-label="Kéo thả ảnh hoặc bấm để chọn file">
+      <div class="icon">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#b9a7ff"
+             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M20 16v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2"/>
+        </svg>
+      </div>
+      <h2>Kéo &amp; thả ảnh vào đây</h2>
+      <p>hoặc bấm để chọn file · hoặc dán bằng <kbd>Ctrl</kbd> + <kbd>V</kbd></p>
+      <p class="hint">JPG · PNG · BMP · WEBP · TIFF — tối đa 40 MB</p>
+      <input type="file" id="fileInput" accept="image/*" hidden>
+    </div>
+    <div class="loading" id="loading" hidden>
+      <div class="spinner"></div>
+      <span>Đang tăng sáng ảnh…</span>
+    </div>
+  </section>
+
+  <!-- ================= RESULT ================= -->
+  <section class="panel" id="resultPanel" hidden style="margin-top:16px">
+    <div class="toolbar">
+      <label class="switch" title="Bật/tắt bước hậu xử lý cổ điển sau UNet">
+        <input type="checkbox" id="postToggle" checked>
+        <span>Hậu xử lý Lớp 2</span>
+      </label>
+      <select id="profileSelect" title="Chọn mức hậu xử lý"></select>
+      <select id="fmtSelect" title="Định dạng file tải về: PNG giữ nguyên chất lượng, JPEG nhẹ hơn">
+        <option value="png">PNG (nét)</option>
+        <option value="jpg">JPEG (nhẹ)</option>
+      </select>
+      <button id="rerunBtn" title="Chạy lại với tuỳ chọn hiện tại">Xử lý lại</button>
+      <div class="spacer"></div>
+      <button id="newBtn">Ảnh khác</button>
+      <button id="downloadBtn" class="primary">Tải ảnh về</button>
+    </div>
+    <div class="hintline" id="profileNote"></div>
+
+    <div class="compare" id="compare">
+      <img id="imgBefore" alt="Ảnh gốc">
+      <img id="imgAfter" class="after" alt="Ảnh sau khi tăng sáng">
+      <div class="divider"></div>
+      <span class="tag left">Trước</span>
+      <span class="tag right">Sau</span>
+    </div>
+    <div class="hintline">
+      <span>Kéo thanh trắng để so sánh</span>
+      <span id="imgSize"></span>
+      <span id="fileSize"></span>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h3>Chỉ số no-reference</h3>
+        <table>
+          <thead>
+            <tr><th>Chỉ số</th><th>Trước</th><th>Sau</th><th>Thay đổi</th></tr>
+          </thead>
+          <tbody id="metricsBody"></tbody>
+        </table>
+        <div class="metric-help">
+          MLI = độ sáng trung bình · CI = độ tương phản · E = entropy (lượng chi tiết) ·
+          AG = độ sắc nét. Đây là 4 chỉ số chấm điểm của đề; ảnh càng sáng và rõ thì
+          MLI/CI/E/AG thường tăng.
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Thông tin xử lý</h3>
+        <div class="kv"><span>Model</span><b id="kModel">—</b></div>
+        <div class="kv"><span>Thời gian model</span><b id="kModelMs">—</b></div>
+        <div class="kv"><span>Thời gian hậu xử lý</span><b id="kPostMs">—</b></div>
+        <div class="kv"><span>Tổng thời gian</span><b id="kTotalMs">—</b></div>
+        <div class="kv"><span>Thiết bị</span><b id="kDevice">—</b></div>
+        <div class="kv"><span>Chế độ</span><b id="kMode">—</b></div>
+      </div>
+    </div>
+  </section>
+
+  <p id="emptyNote" class="hintline" style="margin-top:14px">
+    <span>Ảnh được xử lý hoàn toàn trên máy này, không gửi lên Internet.</span>
+    <span>Model: UNet 1.93M tham số · checkpoint epoch 101</span>
+  </p>
+
+  <footer>
+    <b>Lưu ý:</b> model được huấn luyện trên bộ LOL-v2 Real_captured (ảnh chụp thiếu sáng thật).
+    Với ảnh quá tối, ảnh bị nhiễu mạnh hoặc ảnh không phải cảnh thật, kết quả có thể kém hơn.
+    Đây là bản demo phục vụ học tập và nghiên cứu; code phát hành theo giấy phép MIT.
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  const $ = (sel) => document.querySelector(sel);
+  const dropzone   = $("#dropzone");
+  const fileInput  = $("#fileInput");
+  const loading    = $("#loading");
+  const uploadPanel= $("#uploadPanel");
+  const resultPanel= $("#resultPanel");
+  const emptyNote  = $("#emptyNote");
+  const compare    = $("#compare");
+  const imgBefore  = $("#imgBefore");
+  const imgAfter   = $("#imgAfter");
+  const metricsBody= $("#metricsBody");
+  const toastEl    = $("#toast");
+  const postToggle = $("#postToggle");
+  const profileSelect = $("#profileSelect");
+  const profileNote = $("#profileNote");
+  const fmtSelect  = $("#fmtSelect");
+  const downloadBtn= $("#downloadBtn");
+
+  const METRICS = [
+    { key: "MLI", label: "MLI" },
+    { key: "CI",  label: "CI"  },
+    { key: "E",   label: "E"   },
+    { key: "AG",  label: "AG"  },
+  ];
+
+  const state = {
+    file: null,
+    dataUrl: null,
+    ext: "png",
+    busy: false,
+    info: null,
+  };
+
+  // ---------------- helpers ----------------
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => toastEl.classList.remove("show"), 6000);
+  }
+
+  function humanSize(bytes) {
+    if (!bytes && bytes !== 0) return "";
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / 1024 / 1024).toFixed(2) + " MB";
+  }
+
+  function setBusy(on) {
+    state.busy = on;
+    loading.hidden = !on;
+    dropzone.style.opacity = on ? ".45" : "1";
+    dropzone.style.pointerEvents = on ? "none" : "auto";
+    downloadBtn.disabled = on;
+    $("#rerunBtn").disabled = on;
+    fmtSelect.disabled = on;
+    profileSelect.disabled = on || !postToggle.checked;
+  }
+
+  function syncProfileNote() {
+    if (!postToggle.checked) {
+      profileNote.textContent = "Đang tắt Lớp 2 — chỉ dùng output của UNet.";
+      profileNote.hidden = false;
+      return;
+    }
+    const p = (state.info?.profiles || []).find((x) => x.id === profileSelect.value);
+    if (p && p.description) {
+      profileNote.textContent = p.description;
+      profileNote.hidden = false;
+    } else {
+      profileNote.hidden = true;
+    }
+  }
+
+  function setPos(pct) {
+    pct = Math.max(0, Math.min(100, pct));
+    compare.style.setProperty("--pos", pct + "%");
+  }
+
+  // ---------------- info ----------------
+  async function loadInfo() {
+    try {
+      const r = await fetch("/api/info");
+      const j = await r.json();
+      state.info = j;
+      $("#ckptBadge").innerHTML =
+        '<span class="dot"></span>epoch <b>' + j.epoch + '</b> · val_loss <b>' +
+        Number(j.val_loss).toFixed(4) + '</b> · ' + (j.params / 1e6).toFixed(2) + 'M tham số';
+      $("#kModel").textContent = "UNet 1.93M · ep " + j.epoch;
+      $("#kDevice").textContent = j.device.toUpperCase();
+      postToggle.checked = j.default_post !== false;
+
+      const profiles = Array.isArray(j.profiles) ? j.profiles : [];
+      profileSelect.innerHTML = "";
+      if (profiles.length > 0) {
+        for (const p of profiles) {
+          const opt = document.createElement("option");
+          opt.value = p.id;
+          opt.textContent = p.label + (p.id === j.default_profile ? " (khuyến nghị)" : "");
+          opt.title = p.description || "";
+          profileSelect.appendChild(opt);
+        }
+        profileSelect.value = j.default_profile || profiles[0].id;
+        profileSelect.hidden = profiles.length <= 1;
+      } else {
+        profileSelect.hidden = true;
+      }
+      profileSelect.disabled = !postToggle.checked;
+      syncProfileNote();
+    } catch (e) {
+      $("#ckptBadge").textContent = "không đọc được thông tin model";
+    }
+  }
+
+  // ---------------- xử lý ảnh ----------------
+  async function runFile(file) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast("File này không phải ảnh. Hãy chọn JPG, PNG, WEBP…");
+      return;
+    }
+    if (file.size > 40 * 1024 * 1024) {
+      toast("Ảnh lớn hơn 40 MB. Hãy chọn ảnh nhỏ hơn.");
+      return;
+    }
+
+    state.file = file;
+    state.ext = fmtSelect.value;
+    setBusy(true);
+    emptyNote.hidden = true;
+
+    try {
+      const usePost = postToggle.checked ? 1 : 0;
+      const fmt = fmtSelect.value;
+      const profile = usePost ? profileSelect.value : "";
+      const url = `/api/enhance?post=${usePost}&fmt=${fmt}&q=95&profile=${encodeURIComponent(profile)}`;
+      const res = await fetch(url, { method: "POST", body: file });
+      const j = await res.json();
+
+      if (!j.ok) throw new Error(j.error || "Lỗi không xác định");
+
+      renderResult(j, file);
+    } catch (err) {
+      toast(err.message || String(err));
+      if (!state.dataUrl) {
+        resultPanel.hidden = true;
+        uploadPanel.hidden = false;
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function renderResult(j, file) {
+    state.dataUrl = j.image;
+    state.ext = (j.mime === "image/jpeg") ? "jpg" : "png";
+
+    imgBefore.src = URL.createObjectURL(file);
+    imgAfter.src  = j.image;
+    setPos(50);
+
+    // bảng chỉ số
+    metricsBody.innerHTML = "";
+    for (const m of METRICS) {
+      const a = j.input_metrics[m.key];
+      const b = j.output_metrics[m.key];
+      const d = b - a;
+      const pct = a !== 0 ? (d / a) * 100 : 0;
+      const cls = Math.abs(pct) < 0.5 ? "flat" : (d > 0 ? "up" : "down");
+      const sign = d > 0 ? "+" : "";
+      const tr = document.createElement("tr");
+      tr.innerHTML =
+        "<td>" + m.label + "</td>" +
+        "<td>" + a.toFixed(3) + "</td>" +
+        "<td>" + b.toFixed(3) + "</td>" +
+        '<td class="delta ' + cls + '">' + sign + pct.toFixed(1) + "%</td>";
+      metricsBody.appendChild(tr);
+    }
+
+    $("#imgSize").textContent = j.width + " × " + j.height + " px";
+    $("#fileSize").textContent = humanSize(file.size);
+    $("#kModelMs").textContent = j.ms.model.toFixed(0) + " ms";
+    $("#kPostMs").textContent = j.ms.post > 0 ? j.ms.post.toFixed(0) + " ms" : "tắt";
+    $("#kTotalMs").textContent = (j.ms.total / 1000).toFixed(2) + " s";
+    $("#kMode").textContent = j.post
+      ? ("UNet + Lớp 2 · " + (j.profile_label || ""))
+      : "chỉ UNet";
+    if (state.info) {
+      $("#kModel").textContent = "UNet 1.93M · ep " + state.info.epoch;
+      $("#kDevice").textContent = state.info.device.toUpperCase();
+    }
+
+    uploadPanel.hidden = true;
+    resultPanel.hidden = false;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // ---------------- tải về ----------------
+  downloadBtn.addEventListener("click", () => {
+    if (!state.dataUrl) return;
+    const base = (state.file?.name || "image").replace(/\.[^.]+$/, "");
+    const a = document.createElement("a");
+    a.href = state.dataUrl;
+    a.download = base + "_enhanced." + state.ext;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+
+  // ---------------- chọn file / kéo thả / dán ----------------
+  dropzone.addEventListener("click", () => fileInput.click());
+  dropzone.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); }
+  });
+  fileInput.addEventListener("change", () => {
+    const f = fileInput.files && fileInput.files[0];
+    if (f) runFile(f);
+    fileInput.value = "";
+  });
+
+  ["dragenter", "dragover"].forEach((ev) =>
+    dropzone.addEventListener(ev, (e) => {
+      e.preventDefault(); e.stopPropagation();
+      dropzone.classList.add("drag");
+    })
+  );
+  ["dragleave", "drop"].forEach((ev) =>
+    dropzone.addEventListener(ev, (e) => {
+      e.preventDefault(); e.stopPropagation();
+      dropzone.classList.remove("drag");
+    })
+  );
+  dropzone.addEventListener("drop", (e) => {
+    const f = e.dataTransfer?.files?.[0];
+    if (f) runFile(f);
+  });
+
+  // dán ảnh từ clipboard
+  window.addEventListener("paste", (e) => {
+    if (state.busy) return;
+    const items = e.clipboardData?.items || [];
+    for (const it of items) {
+      if (it.type && it.type.startsWith("image/")) {
+        const f = it.getAsFile();
+        if (f) { runFile(f); break; }
+      }
+    }
+  });
+
+  // ---------------- so sánh kéo ----------------
+  let dragging = false;
+  function posFromEvent(e) {
+    const r = compare.getBoundingClientRect();
+    return ((e.clientX - r.left) / r.width) * 100;
+  }
+  compare.addEventListener("pointerdown", (e) => {
+    dragging = true;
+    compare.setPointerCapture(e.pointerId);
+    setPos(posFromEvent(e));
+  });
+  compare.addEventListener("pointermove", (e) => {
+    if (dragging) setPos(posFromEvent(e));
+  });
+  compare.addEventListener("pointerup", (e) => {
+    dragging = false;
+    try { compare.releasePointerCapture(e.pointerId); } catch {}
+  });
+  compare.addEventListener("pointerleave", () => { dragging = false; });
+
+  // ---------------- nút ----------------
+  $("#rerunBtn").addEventListener("click", () => {
+    if (state.file && !state.busy) runFile(state.file);
+  });
+
+  $("#newBtn").addEventListener("click", () => {
+    if (state.busy) return;
+    state.file = null;
+    state.dataUrl = null;
+    imgBefore.removeAttribute("src");
+    imgAfter.removeAttribute("src");
+    resultPanel.hidden = true;
+    uploadPanel.hidden = false;
+    emptyNote.hidden = false;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  profileSelect.addEventListener("change", () => {
+    syncProfileNote();
+    if (state.file && state.dataUrl && !state.busy) runFile(state.file);
+  });
+
+  postToggle.addEventListener("change", () => {
+    profileSelect.disabled = !postToggle.checked;
+    syncProfileNote();
+    if (state.file && state.dataUrl && !state.busy) runFile(state.file);
+  });
+
+  // đổi định dạng -> tự chạy lại để tải đúng loại file
+  fmtSelect.addEventListener("change", () => {
+    if (state.file && !state.busy && state.dataUrl) runFile(state.file);
+  });
+
+  loadInfo();
+})();
+</script>
+</body>
+</html>

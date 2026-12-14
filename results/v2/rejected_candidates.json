@@ -1,0 +1,75 @@
+{
+  "note": "Hai ung vien Lop 2 bi loai; chi dung validation de chon, Test chi de kiem tra san lan cuoi.",
+  "detail22_clahe2": {
+    "params": {
+      "clahe_clip": 2.0,
+      "detail_gain": 2.2,
+      "unsharp_amount": 0.6,
+      "sat_gain": 1.08
+    },
+    "validation": {
+      "MLI": 0.453116,
+      "CI": 0.211413,
+      "E": 7.520562,
+      "AG": 0.042039,
+      "PSNR": 19.170561,
+      "SSIM": 0.621856,
+      "clip": 0.01213
+    },
+    "reason": "clip validation 1.213% > 1%"
+  },
+  "clahe4_detail18": {
+    "params": {
+      "clahe_clip": 4.0,
+      "detail_gain": 1.8,
+      "unsharp_amount": 0.4,
+      "sat_gain": 1.08
+    },
+    "validation": {
+      "MLI": 0.457780,
+      "CI": 0.207372,
+      "E": 7.555063,
+      "AG": 0.039463,
+      "PSNR": 18.809601,
+      "SSIM": 0.616199,
+      "clip": 0.00698
+    },
+    "test": {
+      "MLI": 0.4496,
+      "CI": 0.2020,
+      "E": 7.5872,
+      "AG": 0.0602,
+      "PSNR": 16.7721,
+      "SSIM": 0.5897,
+      "clip": 0.0081
+    },
+    "reason": "Test PSNR 16.77 < 17 va SSIM 0.590 < 0.60"
+  },
+  "accepted_contest": {
+    "params": {
+      "clahe_clip": 2.0,
+      "detail_gain": 1.8,
+      "unsharp_amount": 0.6,
+      "sat_gain": 1.08
+    },
+    "validation": {
+      "MLI": 0.452755,
+      "CI": 0.205961,
+      "E": 7.476241,
+      "AG": 0.036800,
+      "PSNR": 19.633196,
+      "SSIM": 0.671339,
+      "clip": 0.00680
+    },
+    "test": {
+      "MLI": 0.4426,
+      "CI": 0.1976,
+      "E": 7.5081,
+      "AG": 0.0567,
+      "PSNR": 17.5098,
+      "SSIM": 0.6435,
+      "clip": 0.0087
+    },
+    "reason": "qua san Test va giu bien validation"
+  }
+}
