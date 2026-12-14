@@ -68,7 +68,7 @@ def main() -> int:
     ap.add_argument("--limit", type=int, default=0, help="Chỉ chạy N ảnh đầu (debug)")
     ap.add_argument("--samples", type=int, default=6, help="Số ảnh so sánh lưu ra")
     ap.add_argument("--post", action="store_true", help="Bật hậu xử lý Lớp 2")
-    ap.add_argument("--params", default="results/v2/postprocess_contest.json")
+    ap.add_argument("--params", default="results/v2/postprocess_visual.json")
     args = ap.parse_args()
 
     post_params = None

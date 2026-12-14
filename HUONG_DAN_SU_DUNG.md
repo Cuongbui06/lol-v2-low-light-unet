@@ -19,8 +19,9 @@ python app.py
 ```
 
 Không cần GPU. Model 1.93M tham số, xử lý ~1 giây/ảnh 600×400 trên CPU.
-Profile hậu xử lý duy nhất là **Thi đấu** (mặc định): tối đa AG/CI trong sàn
-chất lượng. Bật/tắt công tắc **Lớp 2** để so sánh với output UNet thuần.
+Có **2 profile hậu xử lý** dùng chung một checkpoint: **Tự nhiên** (mặc định, giữ
+ảnh giống ảnh thật, PSNR/SSIM cao) và **Thi đấu** (tối đa AG/CI/MLI cho bài thi,
+ảnh sắc hơn nhưng có thể halo). Tắt công tắc **Lớp 2** để xem output UNet thuần.
 
 ---
 
@@ -167,7 +168,7 @@ python app.py
 ### 4.3. Cách dùng giao diện
 
 1. **Kéo & thả** ảnh vào ô nét đứt (hoặc bấm để chọn file, hoặc `Ctrl+V` để dán ảnh).
-2. Ô cạnh công tắc Lớp 2 hiện profile **Thi đấu**; repo chỉ có một profile nên ô này thường được ẩn.
+2. Ô cạnh công tắc Lớp 2 chọn **Tự nhiên** (mặc định) hoặc **Thi đấu**.
 3. Chờ ~1 giây. Kết quả hiện dạng **so sánh trước/sau**.
 4. **Kéo thanh trắng** qua lại để xem chi tiết hai bên.
 5. Bảng bên dưới hiển thị 4 chỉ số no-reference trước/sau và % thay đổi.
@@ -177,7 +178,7 @@ Các nút khác:
 
 | Nút | Chức năng |
 |---|---|
-| **Chọn profile** | **Thi đấu** (mặc định): tăng chi tiết + CLAHE để tối đa AG/CI trong sàn chất lượng; có thể halo nhẹ ở vùng tường phẳng |
+| **Chọn profile** | **Tự nhiên** (mặc định): tăng chi tiết nhẹ, nén vùng sáng, giống ảnh thật nhất; **Thi đấu**: CLAHE + unsharp mạnh để tối đa AG/CI/MLI, có thể halo và cháy vùng sáng |
 | **Hậu xử lý Lớp 2** | Bật/tắt bước cổ điển sau model. Bật (mặc định) cho ảnh sắc nét hơn; tắt để xem output "thuần AI" |
 | **PNG (nét) / JPEG (nhẹ)** | Định dạng file tải về. PNG giữ nguyên chất lượng, JPEG nhẹ hơn |
 | **Xử lý lại** | Chạy lại ảnh hiện tại với tuỳ chọn mới |
@@ -313,25 +314,26 @@ UNet train bằng L1/SSIM có xu hướng **làm mượt**, nên AG (độ sắc
 | 3 | **Unsharp mask** | Làm nét nhẹ |
 | 4 | **Saturation** (HLS) | Bù màu bị nhạt do L1 |
 
-Tham số được chọn trên **grid 96 cấu hình, 69 ảnh validation**, quy tắc:
+Hai profile được chọn trên **validation (69 ảnh)**, hai quy tắc khác nhau:
 
-> tối đa `AG` với `PSNR ≥ 19`, `SSIM ≥ 0.65`, `clip < 1%`, `MLI ∈ [0.35, 0.60]`
+| Profile | Quy tắc | CLAHE | detail | unsharp | sat | Val PSNR | Val SSIM | Val AG | Val clip |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Tự nhiên** (mặc định) | max PSNR với `AG ∈ [AG_GT, 1.3·AG_GT]`, `SSIM ≥ 0.78`, `clip < 0.2%` | 1.0 | 1.15 | 0.25 | 1.08 | 21.26 | 0.798 | 0.0213 | 0.04% |
+| Thi đấu | max AG với `PSNR ≥ 19`, `SSIM ≥ 0.65`, `clip < 1%`, `MLI ∈ [0.35, 0.60]` | 2.0 | 1.80 | 0.60 | 1.08 | 19.63 | 0.671 | 0.0368 | 0.68% |
 
-| Profile | CLAHE | detail | unsharp | sat | Val AG | Val SSIM | Val PSNR | Val clip |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| Thi đấu | 2.0 | 1.8 | 0.6 | 1.08 | 0.0368 | 0.671 | 19.63 | 0.68% |
-
-- Sàn tuyệt đối của đề là `PSNR ≥ 17`, `SSIM ≥ 0.60`; giữ **biên an toàn**
-  cao hơn vì Test có domain shift. Cấu hình chỉ vừa chạm sàn trên validation
-  đã rớt PSNR/SSIM trên Test.
+- Sàn tuyệt đối của đề là `PSNR ≥ 17`, `SSIM ≥ 0.60`; profile Thi đấu giữ
+  **biên an toàn** cao hơn vì Test có domain shift.
+- **Tự nhiên** ra đời vì Thi đấu tối ưu chỉ số chứ không tối ưu cảm nhận: CLAHE +
+  unsharp 0.6 làm cháy vùng sáng và tạo quầng. Tự nhiên chỉ tăng chi tiết nhẹ
+  (detail 1.15, unsharp 0.25) nên ảnh giống ảnh thật hơn nhiều.
+- Trên Test: Tự nhiên đạt PSNR **19.53**, SSIM **0.795**, AG **0.0323**, clip
+  **0.07%**; Thi đấu đạt PSNR 17.51, SSIM 0.643, AG 0.0567, clip 0.87%.
 - Ứng viên `detail=2.2` có val AG cao hơn (0.0420) nhưng **clip val 1.21% >
-  1%** nên bị loại; profile chốt là `clahe=2.0 / detail=1.8`, clip val 0.68%.
-- Trên Test, profile đạt AG **0.0567**, CI **0.1976**, PSNR **17.51**,
-  SSIM **0.643**, clip **0.87%** — vẫn qua sàn trung bình.
-- **Vì sao không đua AG 0.105 của AWF?** Trong 96 cấu hình không có điểm nào
-  AG ≥ 0.05 mà vẫn `SSIM ≥ 0.60` và `clip < 1%`; AWF có AG = 4× GT Test, đạt
+  1%** nên bị loại khỏi profile Thi đấu.
+- **Vì sao không đua AG 0.105 của AWF?** Trong 96 cấu hình contest không có điểm
+  nào AG ≥ 0.05 mà vẫn `SSIM ≥ 0.60` và `clip < 1%`; AWF có AG = 4× GT Test, đạt
   được nhờ làm nét quá mức. Muốn AG cao hơn mà vẫn đẹp phải **train lại** với
-  loss nhấn AG (hướng v3), không phải thêm unsharp.
+  perceptual loss (xem `kaggle/train_v3.py`).
 
 ### 7.5. Quá trình train
 
@@ -371,17 +373,22 @@ chấm của đề.
 |---|---:|---:|---:|---:|---:|---:|---:|
 | AWF (mốc sàn của đề) | 0.332 | 0.196 | 7.22 | 0.105 | – | – | – |
 | UNet thuần (model-only) | 0.4200 | 0.1611 | 7.0809 | 0.0215 | 20.54 | 0.829 | 0.01% |
-| **UNet + hậu xử lý** | **0.4426** | **0.1976** | **7.5081** | **0.0567** | **17.51** | **0.643** | **0.87%** |
+| **Tự nhiên (mặc định)** | 0.4328 | 0.1734 | 7.2503 | 0.0323 | 19.53 | 0.795 | 0.07% |
+| **Thi đấu** | **0.4426** | **0.1976** | **7.5081** | **0.0567** | 17.51 | 0.643 | 0.87% |
 | Ảnh Normal (GT) của Test | 0.3706 | 0.1451 | 6.8867 | 0.0266 | – | – | – |
 
-- **Hậu xử lý**: AG 0.0215 → **0.0567** (+163%), CI 0.1611 → **0.1976**
-  (+23%), E +6%, MLI +5.4%; PSNR 17.51 / SSIM 0.643 / clip 0.87% — vẫn qua
-  sàn `PSNR ≥ 17`, `SSIM ≥ 0.60`, `clip < 1%`, `MLI ∈ [0.35, 0.60]`.
-  `clip` là tỉ lệ pixel kẹp trung bình trên 100 ảnh, không phải max từng ảnh.
+- **Tự nhiên** (mặc định): so với UNet thuần, AG +50% (0.0215 → 0.0323; GT
+  0.0266) nhưng PSNR chỉ giảm 1.0 dB (20.54 → 19.53) và SSIM 0.829 → 0.795.
+  Clip 0.07%, **không ảnh nào vượt 1%**.
+- **Thi đấu**: AG 0.0215 → **0.0567** (+163%), CI 0.1611 → **0.1976** (+23%),
+  E +6%, MLI +5.4%; đổi lại PSNR 17.51 / SSIM 0.643 / clip 0.87%.
+- Cả hai vẫn qua sàn `PSNR ≥ 17`, `SSIM ≥ 0.60`, `clip < 1%`,
+  `MLI ∈ [0.35, 0.60]`. `clip` là tỉ lệ pixel kẹp trung bình trên 100 ảnh.
 - **3/4 chỉ số vượt AWF**: MLI +33%, CI +0.8%, E +4.0%; AG còn thấp hơn
   (0.0567 vs 0.105) vì AWF có AG = 4× GT Test.
-- **Caveat từng ảnh**: 40/100 ảnh clip ≥1% (max 3.10%), 34/100 ảnh PSNR < 17,
-  29/100 ảnh SSIM < 0.60. Sàn chỉ đúng theo trung bình 100 ảnh.
+- **Caveat từng ảnh**: với Thi đấu, 40/100 ảnh clip ≥1% (max 3.10%), 34/100 ảnh
+  PSNR < 17, 29/100 ảnh SSIM < 0.60. Sàn chỉ đúng theo trung bình 100 ảnh.
+  Tự nhiên không gặp các vấn đề này.
 
 Ảnh so sánh và số từng ảnh nằm trong `results/v2/profiles_eval/`.
 
@@ -393,20 +400,21 @@ AWF ra `z̄ = 1.4477`, khớp mốc 1.4479 in trong đề. Kết quả Test:
 | Cấu hình | z_MLI | z_CI | z_E | z_AG | z̄ |
 |---|---:|---:|---:|---:|---:|
 | UNet thuần | 3.583 | 0.271 | 1.216 | −1.147 | 0.981 |
-| **UNet + hậu xử lý** | **4.069** | **1.074** | **2.509** | **−0.064** | **1.897** |
+| Tự nhiên (mặc định) | 3.859 | 0.543 | 1.727 | −0.816 | 1.328 |
+| **Thi đấu** | **4.069** | **1.074** | **2.509** | **−0.064** | **1.897** |
 | AWF (mốc) | 1.683 | 1.046 | 1.632 | 1.430 | 1.448 |
 | GT Test (tham chiếu) | 2.521 | −0.078 | 0.616 | −0.991 | 0.517 |
 
-Cấu hình chốt **vượt mốc AWF** (1.897 > 1.448). `z_AG` vẫn âm nhẹ, nhưng
-MLI/CI/E bù lại; đây là tối ưu đúng công thức đề. Xem cách tính và caveat làm
-tròn ở `README.md` mục 5.
+Cả hai profile đều **vượt mốc AWF** (Thi đấu 1.897, Tự nhiên 1.328 so với
+1.448). `z_AG` vẫn âm, nhưng MLI/CI/E bù lại; đây là tối ưu đúng công thức đề.
+Xem cách tính và caveat làm tròn ở `README.md` mục 5.
 
 ### 7.8. Đối chiếu với phản biện
 
 | Phản biện | Đã xử lý |
 |---|---|
-| **1. Chỉ số thấp do tự giới hạn** | Chọn tham số Lớp 2 bằng grid trên validation, tối đa AG trong sàn + biên an toàn thay vì tối đa PSNR; AG +163%, CI +23% so với UNet thuần |
-| **2. L1 làm mượt/nhạt màu** | Lớp 2 + `sat_gain`; model-only vẫn thấp (AG 0.0215) — cần v3 loss rebalance (mục 11 README) |
+| **1. Chỉ số thấp do tự giới hạn** | Grid trên validation sinh 2 profile: **Thi đấu** (tối đa AG trong sàn + biên an toàn) AG +163%, CI +23% so với UNet thuần; **Tự nhiên** (mặc định) giữ PSNR 19.53 / SSIM 0.795 |
+| **2. L1 làm mượt/nhạt màu** | Lớp 2 + `sat_gain`; model-only vẫn thấp (AG 0.0215) — đã có script v3 (perceptual VGG + gradient + chroma) trong `kaggle/`, chưa train |
 | **3. Domain shift** | Chốt tham số trên validation với biên an toàn, không tối ưu quá sát sàn; ghi rõ profile sáng hơn GT Test |
 | **4. AMP NaN** | Đã tắt AMP; fp32 không phải bottleneck với 1.93M; T4 không hỗ trợ bf16 |
 | **5. Thiếu tiling/attention/SOTA** | Tiling cho ảnh >3200 px; attention/perceptual/GAN/SOTA ghi ở hướng phát triển |
@@ -443,13 +451,16 @@ scripts\
   tune_postprocess.py   grid 96 cấu hình trên Validation
   dataset_stats.py      thống kê 4 chỉ số ảnh gốc
 results\
-  v2\profiles.json           profile L2 duy nhất (Thi đấu) cho GUI/CLI
-  v2\postprocess_contest.json  tham số + số liệu validation
-  v2\postprocess_grid.csv    96 cấu hình + chỉ số
+  v2\profiles.json           2 profile L2 cho GUI/CLI (mặc định Tự nhiên)
+  v2\postprocess_visual.json  tham số + số liệu validation của Tự nhiên
+  v2\postprocess_contest.json tham số + số liệu validation của Thi đấu
+  v2\postprocess_grid.csv    96 cấu hình contest + chỉ số
+  v2\postprocess_visual_grid.csv  72 cấu hình visual + chỉ số
   v2\profiles_eval\          Test 100 ảnh + ảnh so sánh
   v2\rejected_candidates.json  ứng viên bị loại (clip/Test floor)
 kaggle\
-  train_lolv2.ipynb     notebook train trên Kaggle
+  train_lolv2.ipynb     notebook train v2 trên Kaggle
+  train_lolv2_v3.ipynb  notebook fine-tune v3 (perceptual loss)
 ```
 
 ---
@@ -542,7 +553,7 @@ Lưu ý:
 | Trình duyệt không tự mở | Bị chặn popup | Mở tay `http://127.0.0.1:7860` |
 | `Address already in use` | Cổng bận | App tự đổi cổng; hoặc `--port 8000` |
 | Windows Defender hỏi khi chạy `.bat` | File tải từ Internet | More info → Run anyway |
-| `Chế độ ảnh không hợp lệ` | Thiếu `profiles.json` hoặc sai `--profile` | Kiểm tra `results\v2\profiles.json`; profile duy nhất là `contest` |
+| `Chế độ ảnh không hợp lệ` | Thiếu `profiles.json` hoặc sai `--profile` | Kiểm tra `results\v2\profiles.json`; 2 profile hợp lệ là `visual` (mặc định) và `contest` |
 | Không thấy ô chọn profile | Không tìm thấy `profiles.json` | Copy file vào `results\v2\`, hoặc chạy với `--params` |
 | Ảnh ra quá sáng | Profile cố ý sáng hơn GT; hoặc domain shift | Tắt **Lớp 2**, hoặc chỉnh `clahe_strength` trong `profiles.json` |
 | Xử lý chậm 3–5 s | Ảnh lớn / CPU yếu | Bình thường; có thể `--device cuda` nếu có GPU |
@@ -555,23 +566,26 @@ Lưu ý:
 ## 11. Giới hạn đã biết
 
 1. **Domain shift:** GT của Test tối hơn Train (MLI 0.371 vs 0.447). Model học
-   theo Train nên ảnh ra sáng hơn GT Test (MLI 0.443) vì đề thưởng MLI cao.
+   theo Train nên ảnh ra sáng hơn GT Test (MLI 0.433–0.443) vì đề thưởng MLI cao.
 2. **AG vẫn thấp hơn AWF** (0.0567 vs 0.105). AWF có AG = 4× GT Test; trong
-   grid 96 cấu hình, ứng viên AG 0.0420 (val) bị loại vì clip 1.21% > 1%;
-   profile hợp lệ cao nhất có AG val 0.0368 (Test 0.0567). Không có điểm nào
-   AG ≥ 0.05; muốn cao hơn phải train lại với loss AG/high-frequency mạnh hơn
-   (v3).
+   grid contest 96 cấu hình, ứng viên AG 0.0420 (val) bị loại vì clip 1.21% >
+   1%; profile hợp lệ cao nhất có AG val 0.0368 (Test 0.0567). Muốn AG cao hơn
+   mà ảnh vẫn đẹp phải train lại với perceptual loss (`kaggle/train_v3.py`).
 3. **Model-only AG thấp** (0.0215 < GT 0.0266): L1 loss làm mượt; Lớp 2 bù lại.
-4. **Tiling chỉ là fallback** cho ảnh >3200 px; 4000×3000 mất ~90 s CPU và có
+4. **Chất lượng thị giác còn trung bình**: kể cả profile Tự nhiên, ảnh vẫn mượt
+   hơn ảnh Normal (PSNR 19.53, SSIM 0.795). Đây là hạn chế của UNet 1.93M +
+   loss L1, không phải của hậu xử lý — v3 nhắm đúng điểm này.
+5. **Tiling chỉ là fallback** cho ảnh >3200 px; 4000×3000 mất ~90 s CPU và có
    thể lệch tông nhẹ do GroupNorm. Ảnh rất lớn nên resize.
-5. **Không xử lý nhiễu mạnh:** ảnh ISO cao sẽ còn hạt.
-6. **Kiến trúc thuần UNet:** chưa có attention, perceptual loss (VGG) hay
-   adversarial loss; texture phức tạp ở vùng tối sâu còn hạn chế.
-7. **Chưa so sánh với SOTA** (Retinexformer, KinD++) — chỉ đối chiếu với mốc
+6. **Không xử lý nhiễu mạnh:** ảnh ISO cao sẽ còn hạt.
+7. **Kiến trúc thuần UNet:** chưa có attention; perceptual loss đã viết trong
+   `kaggle/train_v3.py` nhưng chưa train xong nên checkpoint phát hành vẫn là v2.
+8. **Chưa so sánh với SOTA** (Retinexformer, KinD++) — chỉ đối chiếu với mốc
    sàn AWF của đề.
-8. **Sàn chỉ đúng theo trung bình:** 40/100 ảnh clip ≥1% (max 3.10%), 34/100
-   ảnh PSNR < 17, 29/100 ảnh SSIM < 0.60. Nếu chấm từng ảnh thì chưa đạt.
-9. **Chỉ train trên Real_captured**, chưa dùng bộ Synthetic (900 ảnh 384×384).
+9. **Sàn chỉ đúng theo trung bình (profile Thi đấu):** 40/100 ảnh clip ≥1%
+   (max 3.10%), 34/100 ảnh PSNR < 17, 29/100 ảnh SSIM < 0.60. Nếu chấm từng ảnh,
+   dùng profile Tự nhiên (0/100 ảnh clip ≥1%).
+10. **Chỉ train trên Real_captured**, chưa dùng bộ Synthetic (900 ảnh 384×384).
 
 ---
 

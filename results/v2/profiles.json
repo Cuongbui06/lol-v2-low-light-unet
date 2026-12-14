@@ -1,10 +1,28 @@
 {
-  "default": "contest",
-  "note": "Mot profile hau xu ly duy nhat: toi da AG/CI trong san chat luong + bien an toan, dung cho ca GUI va CLI.",
+  "default": "visual",
+  "note": "Hai profile cung mot checkpoint. 'visual' la mac dinh cho GUI/CLI (giu anh tu nhien, PSNR/SSIM cao); 'contest' toi da AG/CI/MLI cho bai thi, chap nhan halo va chay sang.",
   "profiles": {
+    "visual": {
+      "label": "Tự nhiên",
+      "description": "Giữ ảnh gần ảnh thật: CLAHE rất nhẹ, tăng chi tiết vừa phải, không làm cháy vùng sáng. PSNR/SSIM cao.",
+      "params": {
+        "clahe_clip": 1.0,
+        "clahe_tile": 8,
+        "clahe_strength": 0.5,
+        "detail_gain": 1.15,
+        "gf_radius": 4,
+        "gf_eps": 0.01,
+        "detail_thresh": 0.0,
+        "unsharp_amount": 0.25,
+        "unsharp_sigma": 1.0,
+        "highlight_rolloff": 1.0,
+        "sat_gain": 1.08,
+        "target_mli": 0.0
+      }
+    },
     "contest": {
       "label": "Thi đấu",
-      "description": "Tăng chi tiết + tương phản cục bộ (CLAHE) để tối đa AG/CI trong sàn chất lượng; ảnh sáng và sắc hơn ảnh gốc.",
+      "description": "Tối đa AG/CI/MLI trong sàn chất lượng: CLAHE + unsharp mạnh, ảnh sáng và sắc hơn nhưng có thể halo và cháy vùng sáng.",
       "params": {
         "clahe_clip": 2.0,
         "clahe_tile": 8,

@@ -46,9 +46,9 @@ def main() -> int:
     ap.add_argument("--post", action="store_true", help="Bat hau xu ly Lop 2")
     ap.add_argument("--profile", default="",
                     help="Ten profile trong profiles.json (mac dinh: profile "
-                         "default cua file, hien tai la 'contest')")
+                         "'visual' cua file, tuc anh tu nhien)")
     ap.add_argument("--profiles", default="results/v2/profiles.json")
-    ap.add_argument("--params", default="results/v2/postprocess_contest.json",
+    ap.add_argument("--params", default="results/v2/postprocess_visual.json",
                     help="Fallback khi khong co profiles.json")
     ap.add_argument("--device", default="cpu")
     args = ap.parse_args()

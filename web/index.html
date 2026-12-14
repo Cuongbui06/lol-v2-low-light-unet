@@ -157,10 +157,9 @@
 
   /* ---------------- states ---------------- */
   #resultPanel[hidden],#uploadPanel[hidden],#emptyNote[hidden]{display:none}
-  .loading{
-    display:flex;align-items:center;gap:12px;justify-content:center;
-    padding:34px;color:var(--muted);font-size:14px;
-  }
+  .loading{display:flex;align-items:center;gap:12px;justify-content:center;
+    padding:34px;color:var(--muted);font-size:14px}
+  .loading[hidden]{display:none}
   .spinner{width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,255,255,.15);
     border-top-color:var(--accent-2);animation:spin .8s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}}

@@ -1,5 +1,5 @@
 {
-  "ckpt": "checkpoints/run_best_v2.pt",
+  "ckpt": "checkpoints\\run_best_v2.pt",
   "split": "Test",
   "n": 100,
   "profiles": {
@@ -21,6 +21,39 @@
       "zbar": 0.9807683013327264,
       "label": "Chi UNet",
       "params": null,
+      "floor_pass": true
+    },
+    "visual": {
+      "MLI": 0.43275332763791086,
+      "CI": 0.17336879082024098,
+      "E": 7.250318158434875,
+      "AG": 0.03233510104008019,
+      "PSNR": 19.5283670260602,
+      "SSIM": 0.7945065544048946,
+      "clip": 0.0006766805555555554,
+      "max_clip": 0.004613888888888889,
+      "clip_over_1pct": 0,
+      "n": 100,
+      "z_MLI": 3.8576188254912425,
+      "z_CI": 0.5418831355426859,
+      "z_E": 1.728618696984609,
+      "z_AG": -0.8145057094133077,
+      "zbar": 1.3284037371513073,
+      "label": "Tự nhiên",
+      "params": {
+        "clahe_clip": 1.0,
+        "clahe_tile": 8,
+        "clahe_strength": 0.5,
+        "detail_gain": 1.15,
+        "gf_radius": 4,
+        "gf_eps": 0.01,
+        "detail_thresh": 0.0,
+        "unsharp_amount": 0.25,
+        "unsharp_sigma": 1.0,
+        "highlight_rolloff": 1.0,
+        "sat_gain": 1.08,
+        "target_mli": 0.0
+      },
       "floor_pass": true
     },
     "contest": {

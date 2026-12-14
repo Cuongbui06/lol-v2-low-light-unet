@@ -314,7 +314,7 @@ def main() -> int:
     ap.add_argument("--ckpt", default=str(ROOT / "checkpoints" / "run_best_v2.pt"))
     ap.add_argument("--profiles", default=str(ROOT / "results" / "v2" / "profiles.json"),
                     help="File nhieu profile hau xu ly (mac dinh: profiles.json)")
-    ap.add_argument("--params", default=str(ROOT / "results" / "v2" / "postprocess_contest.json"),
+    ap.add_argument("--params", default=str(ROOT / "results" / "v2" / "postprocess_visual.json"),
                     help="Fallback khi khong co --profiles")
     ap.add_argument("--device", default="cpu", choices=["cpu", "cuda"])
     ap.add_argument("--host", default="127.0.0.1")
