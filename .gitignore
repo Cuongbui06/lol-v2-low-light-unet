@@ -14,6 +14,10 @@ predict_out/
 data/
 _opencode/
 
+# Checkpoint trung gian v3 (chi giu run_best_v3.pt trong repo)
+checkpoints/run_last_v3.pt
+checkpoints/run_pretrained_v3.pt
+
 # He dieu hanh / IDE
 .DS_Store
 Thumbs.db

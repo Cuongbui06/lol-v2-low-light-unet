@@ -358,7 +358,7 @@ class LossV3(nn.Module):
             perc = sum(F.l1_loss(a, b) for a, b in zip(fp, fg)) / len(fp)
         loss = (W_L1 * l1 + W_SSIM * (1 - s) + W_PERC * perc + W_GRAD * grad
                 + W_CHROMA * chroma + W_AG * ag + W_MLI * mli)
-        return loss, dict(l1=l1.item(), ssim=s.item(), perc=float(perc), grad=grad.item(),
+        return loss, dict(l1=l1.item(), ssim=s.item(), perc=float(perc.detach()), grad=grad.item(),
                           chroma=chroma.item(), ag=ag.item(), mli=mli.item())
 
 

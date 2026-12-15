@@ -20,8 +20,13 @@ quả về repo. Cấu hình mặc định của v3:
 > `Synthetic`. Nếu bạn chủ động đặt `LOL_BASE=32` và `LOL_PRE_EPOCHS=0`, script
 > sẽ nạp encoder/decoder v2 và để lớp `out` zero-init để bắt đầu residual.
 >
-> Mọi thứ dưới đây chỉ mô tả **cách chạy**; tại thời điểm viết tài liệu này v3
-> **chưa được train xong** nên chưa có số liệu Test của v3 trong repo.
+> **Trạng thái run đã hoàn tất:** v3 đã train xong trên Kaggle T4 (pretrain
+> `Synthetic` 8 epoch + fine-tune `Real_captured` 40 epoch, best epoch **31**).
+> Checkpoint: `checkpoints/run_best_v3.pt`; số liệu: `results/v3/`.
+> Kết quả Test 100 ảnh (model-only): PSNR **19.10**, SSIM **0.813**, AG
+> **0.0227**, MLI **0.472**, clip **1.06%**, `z̄` **1.428**. v3 **chưa vượt v2**
+> về PSNR/SSIM/clip nên repo vẫn lấy v2 làm mặc định; xem kết luận ở `README.md`
+> mục 6 và `BAO_CAO_QUY_TRINH.md` mục 7.5.
 
 ---
 
@@ -287,21 +292,23 @@ python predict.py --ckpt checkpoints\run_best_v3.pt `
   --input "E:\xử lý ảnh\LOL-v2\LOL-v2\Real_captured\Test\Low\low00691.png" `
   --output out_v3 --post
 
-# 4. Đánh giá lại trên Test 100 ảnh (model-only + 2 profile cũ; nên tune lại Lớp 2 cho v3)
+# 4. Đánh giá lại trên Test 100 ảnh + tune Lớp 2 riêng cho v3 trên validation
 $env:LOLV2_DATA = "E:\xử lý ảnh\LOL-v2\LOL-v2\Real_captured"
-python scripts\eval_profiles.py --ckpt checkpoints\run_best_v3.pt --out results\v3\profiles_eval
-python scripts\tune_postprocess.py --ckpt checkpoints\run_best_v3.pt --out results\v3
+python scripts\tune_postprocess_v3.py --ckpt checkpoints\run_best_v3.pt --out results\v3
+python scripts\eval_profiles.py --ckpt checkpoints\run_best_v3.pt `
+  --profiles results\v3\profiles.json --out results\v3\profiles_eval
 ```
 
 `src/lol_model.py` đã đọc metadata `base` và `residual` trong checkpoint, nên
 `predict.py`, `app.py`, các script đánh giá dùng được ngay checkpoint v3 mà
-không cần sửa code. Hậu xử lý `visual`/`contest` hiện được tune cho v2; với v3
-(output sáng/rõ hơn) nên so model-only trước, rồi tune lại Lớp 2 trên validation
-(`tune_postprocess.py`) trước khi chốt số liệu vào README/báo cáo.
+không cần sửa code. Hậu xử lý `visual`/`contest` của v3 được tune riêng bằng
+`scripts/tune_postprocess_v3.py` và lưu ở `results/v3/profiles.json`; khi chạy
+`predict.py`/`app.py` với checkpoint v3 phải trỏ thêm
+`--profiles results\v3\profiles.json`, nếu không sẽ dùng nhầm tham số v2.
 
-Ghi chú vận hành: khi có kết quả v3, cập nhật `BAO_CAO_QUY_TRINH.md`,
-`README.md`, `HUONG_DAN_SU_DUNG.md` bằng số đo thật từ `metrics_test_v3.json` và
-`v3_history.csv`; không chép các mục tiêu kế hoạch thành kết quả.
+Kết quả run thực tế (đã ghi vào README/báo cáo): best epoch 31; Test model-only
+PSNR 19.10 / SSIM 0.813 / chroma 7.94 / clip 1.06%; hai profile v3 đạt
+19.14/0.813 và 18.52/0.735. v3 **không vượt v2** nên repo giữ v2 làm mặc định.
 
 ---
 

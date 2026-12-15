@@ -45,6 +45,10 @@ Cùng một checkpoint, hai profile:
   gắt hơn: PSNR 17.51, SSIM 0.643, 40/100 ảnh clip ≥1% (max 3.10%).
 - Cả hai đều qua sàn trung bình `PSNR ≥ 17`, `SSIM ≥ 0.60`, `clip < 1%`.
 
+Ngoài ra repo có checkpoint **v3** (`BASE=48`, 4.33M) đã train xong trên Kaggle.
+v3 **không vượt v2** về PSNR/SSIM/chroma/clip nên **không phải mặc định**; số
+liệu và kết luận ở mục 6.
+
 ## Chạy thử trong 60 giây
 
 ```powershell
@@ -253,18 +257,32 @@ halo/cháy sáng hơn.
   có SSIM < 0.60, dù trung bình qua sàn. Đây là đánh đổi có chủ đích để tối đa
   điểm thi.
 
+**v3 (đã train, thử nghiệm):**
+
+| Cấu hình v3 | MLI | CI | E | AG | PSNR | SSIM | chroma | clip TB | clip max | ảnh clip ≥1% | `z̄` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| UNet v3 | 0.4721 | 0.1741 | 7.195 | 0.0227 | 19.10 | 0.813 | 7.94 | 1.06% | 11.08% | 23/100 | 1.428 |
+| Tự nhiên v3 | 0.4712 | 0.1733 | 7.187 | 0.0227 | 19.14 | 0.813 | 8.55 | 0.10% | 0.47% | 0/100 | 1.413 |
+| Thi đấu v3 | 0.4709 | 0.1868 | 7.344 | 0.0415 | 18.52 | 0.735 | 8.56 | 0.25% | 1.51% | 1/100 | 1.749 |
+
+v3 có 4.33M tham số + perceptual loss nhưng **không vượt v2**: PSNR/SSIM thấp
+hơn, chroma trung bình thấp hơn (7.94–8.56 vs 8.89–9.59), clip model-only cao
+hơn (23/100 ảnh ≥1%). v3 chỉ thắng PSNR trên 25/100 ảnh. Vì vậy v2 vẫn là
+checkpoint mặc định; v3 chỉ dùng khi chỉ định rõ checkpoint + profile v3.
+
 ### Chất lượng thị giác — hạn chế thật
 
 Điểm `z̄` cao **không** đồng nghĩa ảnh đẹp. UNet 1.93M train bằng L1 có xu
 hướng hội tụ về ảnh trung bình: mất texture, màu nhạt, vùng tối còn "sương mù".
 Đo trên Test, profile Tự nhiên vẫn chỉ đạt PSNR 19.5 / SSIM 0.795, và crop zoom
 cho thấy bề mặt tường/đồ vật kém chi tiết hơn ảnh Normal. Trên ảnh
-`Test/Low/low00691.png`, model-only có chroma 4.36 (GT 12.56), AG 0.0061 (GT
-0.0195) và MLI 0.5033 (GT 0.4390) — tức bạc màu, mất chi tiết và quá sáng.
+`Test/Low/low00691.png`, model-only có chroma 8.25 (GT 12.56), AG 0.0157 (GT
+0.0195) và MLI 0.5516 (GT 0.4390) — tức còn bạc màu, thiếu chi tiết và quá sáng.
 Đây là lý do có pipeline **v3** (`BASE=48`, residual output, pretrain
-Synthetic, perceptual VGG16 + chroma) trong `kaggle/`; v3 **chưa được train**
-nên repo chưa có số liệu v3. Chẩn đoán đầy đủ ở
-[`BAO_CAO_QUY_TRINH.md`](BAO_CAO_QUY_TRINH.md) mục 7.4.
+Synthetic, perceptual VGG16 + chroma). v3 **đã train xong**, nhưng kết quả đo
+lại cho thấy **không cải thiện chroma trung bình** và PSNR/SSIM còn thấp hơn
+v2; xem bảng và kết luận ở mục 6. Chẩn đoán đầy đủ ở
+[`BAO_CAO_QUY_TRINH.md`](BAO_CAO_QUY_TRINH.md) mục 7.4–7.5.
 
 ### Vì sao không đua AG 0.105 của AWF?
 
@@ -307,7 +325,7 @@ Kết quả đã chạy sẵn nằm trong [`results/v2/profiles_eval/`](results/
 Notebook tự nạp dữ liệu → train 120 epoch → lưu checkpoint/lịch sử → đánh giá
 Test một lần. Cấu hình ở đầu cell: `BASE`, `EPOCHS`, `SMOKE`.
 
-**v3 (chất lượng thị giác — pipeline sẵn sàng, chưa train):** dùng
+**v3 (đã train, thử nghiệm — không phải mặc định):** dùng
 [`kaggle/train_lolv2_v3.ipynb`](kaggle/train_lolv2_v3.ipynb). Cấu hình chốt:
 `BASE=48` (4.33M tham số), **residual output**
 `pred = clamp(x + out(y1), 0, 1)`, pretrain `Synthetic` 8 epoch rồi fine-tune
@@ -315,6 +333,10 @@ Test một lần. Cấu hình ở đầu cell: `BASE`, `EPOCHS`, `SMOKE`.
 loss = L1 1.0 + SSIM 0.25 + perceptual VGG16 0.08 + Sobel 0.05 + chroma 0.30 +
 AG 0.20 + MLI 0.06, **không adversarial**. Chọn checkpoint theo
 `PSNR + 10·SSIM`; đánh giá thêm LPIPS nếu có package `lpips`.
+
+Kết quả run thực tế: best epoch **31**, checkpoint `checkpoints/run_best_v3.pt`,
+Test model-only PSNR **19.10** / SSIM **0.813** / clip **1.06%** / `z̄` **1.428**
+— thấp hơn v2 về PSNR/SSIM/clip; xem mục 6.
 
 Vì `BASE=48` khác shape checkpoint v2 (`BASE=32`), script không nạp
 `run_best_v2.pt`; Add Input cần `Real_captured` và `Synthetic` (Low/Normal), bật
@@ -342,6 +364,7 @@ cổ chai. T4 không hỗ trợ bf16; A100/L4 có thể dùng bf16.
 
 ```
 checkpoints/run_best_v2.pt   checkpoint chốt (epoch 101, 7.4 MB)
+checkpoints/run_best_v3.pt   checkpoint v3 thử nghiệm (epoch 31, 4.33M, 17 MB)
 app.py                       GUI web cục bộ (HTTP server + REST API)
 predict.py                   CLI tăng sáng 1 ảnh / cả thư mục
 run_gui.bat                  chạy GUI bằng 1 cú nhấp đôi
@@ -353,7 +376,8 @@ src/
   lol_infer.py               đọc ảnh Unicode-safe, pad16, tile ảnh lớn
   postprocess.py             Lớp 2: CLAHE + guided filter + unsharp + saturation
 scripts/
-  tune_postprocess.py        grid validation (96 contest + 72 visual), chọn 2 profile
+  tune_postprocess.py        grid validation (96 contest + 72 visual), chọn 2 profile v2
+  tune_postprocess_v3.py     grid riêng cho v3 (rolloff + detail + contest)
   eval_profiles.py           đánh giá model-only + profile trên Test
   evaluate_test.py           đánh giá 1 cấu hình, in bảng so với AWF
   dataset_stats.py           thống kê ảnh gốc (mốc tham chiếu)
@@ -365,6 +389,13 @@ results/v2/
   postprocess_visual_grid.csv 72 cấu hình visual + chỉ số
   profiles_eval/             kết quả Test + ảnh so sánh
   rejected_candidates.json   ứng viên bị loại và lý do
+results/v3/
+  profiles.json              2 profile riêng cho v3 (thử nghiệm)
+  profiles_eval/             Test 100 ảnh của v3 (model + 2 profile)
+  metrics_test_v3.json       số liệu Test model-only xuất từ Kaggle
+  v3_history.csv             lịch sử fine-tune 40 epoch
+  v3_compare_*.png           6 ảnh so sánh Low | v3 | Normal
+  profiles_eval_v2params/    ablation: áp profile v2 lên v3 (không dùng)
 kaggle/
   train_kaggle.py            train v2 (L1 + SSIM + anchor)
   train_v3.py                train v3 (BASE=48, residual, pretrain Synthetic,
@@ -399,8 +430,9 @@ HUONG_DAN_SU_DUNG.md         hướng dẫn cài đặt, sử dụng, đóng gó
    mất ~90 s CPU và có thể lệch tông nhẹ do GroupNorm.
 8. **Kiến trúc thuần UNet**: chưa có attention hay adversarial loss; texture
    phức tạp ở vùng tối sâu còn hạn chế. Pipeline v3 (`BASE=48`, residual,
-   pretrain Synthetic, perceptual loss, không GAN) đã có code và hướng dẫn
-   Kaggle nhưng **chưa được train** — chưa có checkpoint/số liệu v3.
+   pretrain Synthetic, perceptual loss, không GAN) **đã train xong** nhưng
+   không vượt v2 (PSNR 19.10 vs 20.54; chroma 7.94 vs 8.89), nên chỉ là
+   checkpoint thử nghiệm.
 9. **Chưa so sánh SOTA** (Retinexformer, KinD++, ...) trên cùng split.
 10. **Test không hoàn toàn mù**: tham số chốt trên validation, nhưng trong quá
     trình phát triển có 2 cấu hình ứng viên từng được chạy kiểm chứng trên Test
@@ -409,14 +441,13 @@ HUONG_DAN_SU_DUNG.md         hướng dẫn cài đặt, sử dụng, đóng gó
 
 ## 11. Hướng phát triển
 
-- **v3 (pipeline sẵn sàng, chưa train)**: `kaggle/train_v3.py` dùng `BASE=48`
+- **v3 (đã train, thử nghiệm)**: `kaggle/train_v3.py` dùng `BASE=48`
   (4.33M), residual output, pretrain `Synthetic` 8 epoch rồi fine-tune
   `Real_captured` 40 epoch, crop 256, batch 4; loss = L1 1.0 + SSIM 0.25 +
   **perceptual VGG16 0.08** + Sobel 0.05 + **chroma 0.30** + AG 0.20 + **MLI
-  0.06**, không adversarial; chọn checkpoint theo `PSNR + 10·SSIM`. Hướng dẫn
+  0.06**, không adversarial; chọn checkpoint theo `PSNR + 10·SSIM`. Kết quả:
+  Test PSNR 19.10, SSIM 0.813 (thấp hơn v2 20.54/0.829); xem mục 6. Hướng dẫn
   chạy: [`kaggle/HUONG_DAN_TRAIN_KAGGLE.md`](kaggle/HUONG_DAN_TRAIN_KAGGLE.md).
-  Mục tiêu nội bộ (chưa phải kết quả): Test PSNR ≥ 20.5, SSIM ≥ 0.83; trên
-  `low00691` chroma ≥ 8, AG ≥ 0.014, MLI gần 0.44.
 - **Attention ở bottleneck** (CBAM/SE).
 - **Adversarial loss** (PatchGAN, trọng số rất nhỏ) chỉ cân nhắc nếu ưu tiên
   “trông thật” hơn bảo toàn thông tin — GAN có thể bịa texture.

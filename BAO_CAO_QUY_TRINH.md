@@ -6,8 +6,9 @@
 **Phạm vi tài liệu:** mô tả cách làm, mô hình đang phát hành, kết quả đã đo trên
 100 ảnh Test và 69 ảnh validation, cùng trạng thái pipeline v3. Mọi số liệu kết
 quả trong tài liệu này là của **mô hình v2 đang phát hành** trừ khi ghi rõ khác.
-Pipeline **v3** (`BASE=48`, residual, perceptual loss) đã có code và hướng dẫn
-Kaggle nhưng **chưa được train xong**, nên báo cáo **không** đưa số liệu v3.
+Pipeline **v3** (`BASE=48`, residual, perceptual loss) **đã train xong** trên
+Kaggle; kết quả Test 100 ảnh được ghi ở mục 7.5 nhưng **không vượt v2**, nên
+không được dùng làm mặc định.
 
 **Nguyên tắc báo cáo:** chỉ đối chiếu với **mốc AWF của đề** (`z̄ = 1.448`) và
 sàn chất lượng PSNR/SSIM/clip; **không** so sánh hay tuyên bố vượt các phương
@@ -40,8 +41,9 @@ pháp SOTA (Antigravity, KinD, Retinexformer…). Hạn chế được nêu th�
   nhưng `z̄ = 1.328` **thấp hơn** mốc AWF 1.448. Cả hai qua sàn trung bình
   PSNR ≥ 17, SSIM ≥ 0.60, clip < 1%.
 - **Hạn chế chính:** UNet 1.93M train bằng L1 hội tụ về ảnh trung bình → bạc
-  màu, mất texture, vùng tối còn mờ; trên ảnh `low00691.png` chroma chỉ 4.36 so
-  với GT 12.56, AG 0.0061 so với GT 0.0195. Đây là lý do có v3 (chưa train).
+  màu, mất texture, vùng tối còn mờ; trên ảnh `low00691.png` chroma 8.25 so
+  với GT 12.56, AG 0.0157 so với GT 0.0195, MLI 0.5516 so với GT 0.4390. Đây là
+  lý do có v3 (đã train; kết quả ở mục 7.5).
 
 ---
 
@@ -64,10 +66,11 @@ Dữ liệu LOL-v2 Real_captured (689 Train + 100 Test, 600×400)
         │       model-only + visual + contest; PSNR/SSIM/clip/z-score vs AWF
         │       → results/v2/profiles_eval/
         │
-        └── [v3, pipeline sẵn sàng – chưa train]
+        └── [v3, đã train xong – thử nghiệm, không phải mặc định]
                 BASE=48 (4.33M), residual output, pretrain Synthetic 8 epoch,
                 fine-tune 40 epoch; perceptual VGG16 + Sobel + chroma + AG + MLI
-                → kaggle/train_lolv2_v3.ipynb + kaggle/HUONG_DAN_TRAIN_KAGGLE.md
+                → best epoch 31, checkpoints/run_best_v3.pt + results/v3/
+                → kết quả Test thấp hơn v2 (mục 7.5)
 ```
 
 Điểm cần nhấn: validation và Test tách biệt; tham số Lớp 2 chốt trên validation
@@ -145,13 +148,15 @@ Script v2/v3 tự tìm `Real_captured` trong `/kaggle/input`, biến môi trư�
 ~0.5–1.5 s/ảnh 600×400, đủ để học ánh xạ Low→Normal có giám sát. Giới hạn của
 `BASE=32` là nút thắt H/8 chỉ có 256 kênh, dễ mất texture/màu ở vùng tối.
 
-### 4.2. Kiến trúc v3 dự kiến (`BASE=48`, residual)
+### 4.2. Kiến trúc v3 (`BASE=48`, residual) — đã train, thử nghiệm
 
-Code đã có trong `kaggle/train_v3.py` và notebook `kaggle/train_lolv2_v3.ipynb`
-(kèm hướng dẫn chạy chi tiết ở `kaggle/HUONG_DAN_TRAIN_KAGGLE.md`). **Chưa
-train nên chưa có checkpoint/số liệu v3.**
+Code trong `kaggle/train_v3.py` và notebook `kaggle/train_lolv2_v3.ipynb` (kèm
+hướng dẫn chạy chi tiết ở `kaggle/HUONG_DAN_TRAIN_KAGGLE.md`). Run thực tế:
+pretrain `Synthetic` 8 epoch (best epoch 8) + fine-tune `Real_captured` 40
+epoch, **best epoch 31**, checkpoint `checkpoints/run_best_v3.pt` (4.33M tham
+số). Kết quả Test ở mục 7.5: **thấp hơn v2**, nên v3 không phải mặc định.
 
-| Thành phần | v2 (đang dùng) | v3 (chưa train) |
+| Thành phần | v2 (đang dùng) | v3 (đã train, thử nghiệm) |
 |---|---|---|
 | `BASE` / params | 32 → 1.93M | **48 → 4.33M** |
 | Đầu ra | `sigmoid(out(y1))` | **Residual**: `clamp(x + out(y1), 0, 1)`; lớp `out` zero-init để khởi đầu đúng bằng ảnh gốc |
@@ -200,7 +205,7 @@ L_v2 = 1.00 · L1(pred, gt)
   mượt và nhạt màu; Lớp 2 chỉ bù được độ nét/màu bề mặt, không khôi phục thông
   tin đã mất.
 
-**v3 (chưa train)** — trong `kaggle/train_v3.py`:
+**v3 (đã train, thử nghiệm)** — trong `kaggle/train_v3.py`:
 
 ```
 L_v3 = 1.00 · L1(pred, gt)
@@ -289,7 +294,7 @@ Kết quả: chạy đủ **120/120 epoch**, best epoch **101**, `val_loss 0.138
 Với 1.93M tham số và crop 128, fp32 không phải nút cổ chai trên T4. Nguyên tắc
 này được giữ nguyên cho v3 (`AMP=False`, clip 1.0).
 
-### 5.3. Quy trình v3 (pipeline đã viết, chưa train)
+### 5.3. Quy trình v3 (đã chạy trên Kaggle)
 
 Thứ tự thực thi trong `kaggle/train_v3.py` / notebook `train_lolv2_v3.ipynb`:
 
@@ -314,10 +319,9 @@ cho thời gian thực).
 **Trạng thái đã kiểm chứng:** smoke test local (`LOL_SMOKE=1`,
 `LOL_PRE_EPOCHS=1`, `LOL_EPOCHS=2`, `LOL_CROP=128`, `LOL_BATCH=2`) chạy hết
 nhánh pretrain → fine-tune → lưu checkpoint/config/history → Test, in
-`Params: 4.33M | base=48 | residual=True`; do máy local chỉ có CPU và thiếu
-`torchvision`/`lpips`, script in cảnh báo bỏ qua VGG16/LPIPS rồi gọi LPIPS an
-toàn (`LPIPS: null`). Đây **chỉ là kiểm tra luồng code**, không phải kết quả
-chất lượng model.
+`Params: 4.33M | base=48 | residual=True`. Run Kaggle thật sau đó chạy đủ cấu
+hình mặc định: pretrain best epoch 8, fine-tune best epoch 31, `v3_best.pt` +
+metrics/history/compare; kết quả ở mục 7.5.
 
 ---
 
@@ -354,8 +358,9 @@ chất lượng model.
   `z̄ = 1.4477`, khớp mốc **1.4479** in trong đề (sai khác do bảng làm tròn).
 - **Chroma** (chỉ dùng chẩn đoán/v3): khoảng cách trung bình kênh a,b trong
   LAB tới 128 (`sqrt((a−128)²+(b−128)²)`), đo độ “có màu”.
-- **LPIPS** (chỉ dự kiến cho v3 báo cáo): package `lpips`, `net=vgg`, không
-  dùng chọn checkpoint.
+- **LPIPS** (dự kiến báo cáo v3): package `lpips`, `net=vgg`, không dùng chọn
+  checkpoint. Run Kaggle v3 không cài `lpips` nên trường này là `null`; không
+  dùng trong kết luận.
 
 ---
 
@@ -415,50 +420,86 @@ là tối ưu đúng công thức đề, không phải sửa chỉ số.
 ### 7.4. Ảnh so sánh và chẩn đoán ảnh `low00691.png`
 
 Ảnh người dùng thử: `E:\xử lý ảnh\LOL-v2\LOL-v2\Real_captured\Test\Low\low00691.png`.
-Đo read-only (PSNR/SSIM so với Normal; `chroma` LAB; `noise` là proxy high-pass
-std trên vùng tối, không phải kết luận về nhiễu cảm biến):
+Đo read-only (PSNR/SSIM so với Normal; `chroma` LAB):
 
-| | MLI | CI | E | AG | PSNR | SSIM | chroma | noise proxy |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Low gốc | 0.0576 | 0.0505 | 4.955 | 0.0090 | 8.09 | 0.156 | 2.85 | 0.0089 |
-| UNet thuần | 0.5033 | 0.0826 | 5.953 | 0.0061 | 18.46 | 0.756 | 4.36 | 0.0139 |
-| Tự nhiên | 0.5093 | 0.0979 | 6.221 | 0.0101 | 18.63 | 0.776 | 4.73 | 0.0222 |
-| Thi đấu | 0.5126 | 0.1151 | 6.604 | 0.0192 | 18.42 | 0.758 | 4.73 | 0.0407 |
-| **Normal (GT)** | **0.4390** | **0.1504** | **7.055** | **0.0195** | – | – | **12.56** | 0.0360 |
+| | MLI | CI | E | AG | PSNR | SSIM | chroma |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Low gốc | 0.0576 | 0.0505 | 4.955 | 0.0090 | 8.09 | 0.156 | 2.85 |
+| UNet thuần (v2) | 0.5516 | 0.1500 | 6.994 | 0.0157 | 17.96 | 0.815 | 8.25 |
+| Tự nhiên (v2) | 0.5526 | 0.1620 | 7.162 | 0.0237 | 17.64 | 0.779 | 8.90 |
+| Thi đấu (v2) | 0.5482 | 0.1797 | 7.393 | 0.0429 | 17.02 | 0.626 | 8.89 |
+| **Normal (GT)** | **0.4390** | **0.1504** | **7.055** | **0.0195** | – | – | **12.56** |
 
 Kết luận chẩn đoán:
-- Model **không** nhiều hạt cảm biến hơn GT (noise proxy 0.014–0.022 so với GT
-  0.036), nhưng **bạc màu nặng** (chroma 4.36 so với GT 12.56, ~35% màu thật),
-  **mất chi tiết** (AG 0.0061 so với GT 0.0195) và **quá sáng** (MLI 0.5033 so
-  với GT 0.4390). Cảm giác “nhiễu/không bằng Normal” chủ yếu đến từ artifact/
-  đốm ở vùng tối bị khuếch đại + màu nhạt + thiếu texture.
-- Lớp 2 hiện tại: `visual` tăng AG 0.0061 → 0.0101 nhưng chroma chỉ 4.73 và
-  MLI còn cao hơn; `contest` kéo AG 0.0192 gần GT nhưng chroma vẫn 4.73, vệt
-  halo và PSNR thấp hơn `visual`. **Không có cấu hình hậu xử lý nào khôi phục
+- Model **bạc màu** (chroma 8.25 so với GT 12.56, ~66% màu thật), **mất chi
+  tiết** (AG 0.0157 so với GT 0.0195) và **quá sáng** (MLI 0.5516 so với GT
+  0.4390). Cảm giác “không bằng Normal” chủ yếu đến từ artifact/đốm ở vùng tối
+  bị khuếch đại + màu nhạt + thiếu texture.
+- Lớp 2 hiện tại: `visual` tăng AG 0.0157 → 0.0237, chroma 8.25 → 8.90 nhưng
+  MLI còn cao hơn và PSNR giảm nhẹ; `contest` kéo AG lên 0.0429 (gắt), chroma
+  vẫn 8.89, PSNR 17.02, SSIM 0.626. **Không có cấu hình hậu xử lý nào khôi phục
   được màu/chi tiết mà UNet đã làm mất.**
+- Trên cùng ảnh `low00691`, v3 model-only đo được MLI 0.5123, CI 0.1662, E
+  7.2090, AG 0.0168, PSNR **21.29**, SSIM **0.832**, chroma **8.73**: PSNR/SSIM
+  cao hơn v2, chroma nhích hơn (8.73 vs 8.25) nhưng vẫn xa GT 12.56. Đây là
+  quan sát một ảnh, không thay thế trung bình 100 ảnh ở mục 7.5.
 - Đã thử hướng chỉnh màu affine RGB hậu kỳ: tăng 0.08 dB PSNR trên validation
   nhưng **giảm** trên Test (20.54 → 20.41) nên bị loại.
 - Vì vậy v3 nhắm trực tiếp vào màu (chroma loss 0.30), texture (perceptual
   VGG16 + Sobel), độ sáng (MLI anchor 0.06), cấu trúc (residual output) và
-  dung lượng biểu diễn (`BASE=48`).
+  dung lượng biểu diễn (`BASE=48`). Kết quả đo lại ở mục 7.5 cho thấy hướng
+  này **chưa đạt mục tiêu**: chroma trung bình còn thấp hơn v2 và PSNR giảm.
 
-### 7.5. Trạng thái v3 và mục tiêu kế hoạch (chưa phải kết quả)
+### 7.5. Kết quả v3 (đã train, thử nghiệm — không phải mặc định)
 
-Tại thời điểm báo cáo, **chưa có checkpoint v3, chưa có `metrics_test_v3.json`
-thật, chưa có số liệu v3 trên 100 ảnh Test**. Mục tiêu nội bộ khi train v3
-(đánh giá lại trên Test, không chắc đạt 100%):
+v3 train xong trên Kaggle T4: pretrain `Synthetic` 8 epoch (best epoch 8) rồi
+fine-tune `Real_captured` 40 epoch, **best epoch 31** theo `PSNR + 10·SSIM` trên
+69 ảnh validation. Checkpoint: `checkpoints/run_best_v3.pt` (4.33M tham số).
+Số liệu Test 100 ảnh (model-only, tái lập local từ checkpoint Kaggle):
 
-| Chỉ số | v2 hiện tại (ảnh `low00691`, UNet thuần) | Mục tiêu v3 đề ra |
+| Chỉ số | v2 (đang phát hành) | v3 (thử nghiệm) |
 |---|---:|---:|
-| PSNR Test | 20.54 | ≥ 20.5 |
-| SSIM Test | 0.829 | ≥ 0.83 |
-| chroma (`low00691`) | 4.36 (GT 12.56) | ≥ 8 |
-| AG (`low00691`, model-only) | 0.0061 (GT 0.0195) | ≥ 0.014 |
-| MLI (`low00691`) | 0.5033 (GT 0.4390) | gần 0.44 hơn |
+| MLI | 0.4200 | 0.4721 |
+| CI | 0.1611 | 0.1741 |
+| E | 7.081 | 7.195 |
+| AG | 0.0215 | 0.0227 |
+| PSNR | **20.54** | 19.10 |
+| SSIM | **0.829** | 0.813 |
+| chroma (LAB, GT 9.55) | **8.89** | 7.94 |
+| clip TB / max | **0.01% / 0.14%** | 1.06% / 11.08% |
+| số ảnh clip ≥1% | **0/100** | 23/100 |
+| `z̄` (mốc AWF 1.448) | 0.981 | 1.428 |
 
-Chỉ khi có kết quả đo thật từ `metrics_test_v3.json` / `per_image_test_v3.csv`
-mới được ghi các con số vào README/báo cáo; mục tiêu trên không được trích như
-thành tựu.
+v3 có `z̄` gần mốc AWF hơn v2 nhưng **không phải cải thiện chất lượng thật**:
+PSNR thấp hơn 1.44 dB, SSIM thấp hơn 0.016, chroma thấp hơn (7.94 vs 8.89) và
+clip cao hơn 100 lần. So từng ảnh, v3 chỉ thắng PSNR trên 25/100 ảnh (median
+−2.22 dB). Nguyên nhân chính: v3 sáng hơn GT (MLI 0.472 vs 0.420) và bị bão hoà
+ở vùng sáng — trên validation có 7/69 ảnh clip ≥1%, cá biệt `low00503.png`
+clip 16.7%; hậu xử lý không phục hồi được pixel đã cháy.
+
+Lớp 2 cho v3 được tune riêng trên validation (`scripts/tune_postprocess_v3.py`,
+không dùng Test để chọn), kết quả Test chính thức ở
+`results/v3/profiles_eval/metrics_profiles.json`. Nếu áp nguyên tham số v2 lên
+v3 (ablation `profiles_eval_v2params/`) thì visual chỉ đạt 18.25/0.769 và
+contest 16.60/0.583 — **contest fail sàn PSNR/SSIM**, nên phải tune lại:
+
+| Profile v3 | MLI | CI | E | AG | PSNR | SSIM | chroma | clip TB / max | ảnh clip ≥1% | `z̄` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Tự nhiên | 0.4712 | 0.1733 | 7.187 | 0.0227 | 19.14 | 0.813 | 8.55 | 0.10% / 0.47% | 0/100 | 1.413 |
+| Thi đấu | 0.4709 | 0.1868 | 7.344 | 0.0415 | 18.52 | 0.735 | 8.56 | 0.25% / 1.51% | 1/100 | 1.749 |
+
+So với profile v2 tương ứng: Tự nhiên v3 thấp hơn PSNR 0.39 dB, SSIM cao hơn
+0.018, chroma thấp hơn 1.04, `z̄` cao hơn 0.085; Thi đấu v3 thấp hơn AG (0.0415
+vs 0.0567), PSNR cao hơn 1.01 dB, SSIM cao hơn 0.092, clip thấp hơn nhiều
+(0.25% vs 0.87%) và `z̄` thấp hơn 0.148. Tóm lại v3 **không thay thế** v2 ở
+profile nào; repo giữ v2 làm mặc định, v3 chỉ để tham khảo/tái lập.
+
+Lưu ý trung thực: tham số Lớp 2 của v3 vẫn được chọn trên validation, nhưng
+tiêu chí `clip < 0.5%` là trung bình 69 ảnh; 7 ảnh validation vẫn clip ≥1%
+(do model bão hoà, không phải do hậu xử lý). Vì vậy không nên trích "v3 sạch
+clip" như một kết luận chung. Sau khi chốt tham số trên validation, hai profile
+được chạy **một lần** trên Test để lấy số liệu báo cáo (không quay lại chỉnh
+tham số theo Test).
 
 ---
 
@@ -500,9 +541,10 @@ python scripts\tune_postprocess.py --ckpt checkpoints\run_best_v2.pt --out resul
    ảnh trung bình — texture bị mượt, màu nhạt, vùng tối còn “sương mù”. Ngay cả
    profile Tự nhiên chỉ đạt Test PSNR 19.53 / SSIM 0.795. Đây là hạn chế của
    kiến trúc + loss v2, không phải của hậu xử lý.
-2. **v3 chưa train xong:** pipeline đã có code, notebook, hướng dẫn Kaggle và
-   smoke test luồng code local, nhưng **chưa có checkpoint hay số liệu v3**.
-   Checkpoint phát hành vẫn là v2 (`run_best_v2.pt`).
+2. **v3 chưa vượt v2:** v3 đã train xong (best epoch 31) nhưng Test model-only
+   chỉ đạt PSNR 19.10 / SSIM 0.813 / chroma 7.94, thấp hơn v2 (20.54 / 0.829 /
+   8.89) và clip cao hơn (1.06% vs 0.01%). Checkpoint phát hành vẫn là v2
+   (`run_best_v2.pt`); v3 chỉ để tham khảo trong `results/v3/`.
 3. **`visual` thấp hơn mốc AWF về `z̄`** (1.328 vs 1.448); chỉ `contest` vượt
    (1.897). Đổi lại `contest` có halo, PSNR 17.51, SSIM 0.643, 40/100 ảnh clip
    ≥1% (max 3.10%), 34/100 ảnh PSNR < 17, 29/100 ảnh SSIM < 0.60 — sàn chỉ đúng
@@ -515,8 +557,8 @@ python scripts\tune_postprocess.py --ckpt checkpoints\run_best_v2.pt --out resul
    có halo nhẹ ở vùng tường phẳng và cháy vùng sáng. Luôn xem ảnh so sánh kèm
    PSNR/SSIM/clip.
 7. **Không xử lý nhiễu mạnh:** ảnh ISO cao vẫn còn hạt; model chưa có nhánh
-   denoise riêng. Trên ảnh `low00691`, noise proxy không cao hơn GT nhưng màu/
-   texture kém hơn nhiều.
+   denoise riêng. Trên ảnh `low00691`, màu/texture kém GT rõ rệt (chroma 8.25
+   vs 12.56, AG 0.0157 vs 0.0195).
 8. **Tiling chỉ là fallback** cho ảnh > 3200 px (tile 1536/192): ảnh 4000×3000
    mất ~90 s CPU và có thể lệch tông nhẹ do GroupNorm; nên resize ảnh rất lớn.
 9. **Test không hoàn toàn mù:** tham số Lớp 2 chốt trên validation, nhưng trong

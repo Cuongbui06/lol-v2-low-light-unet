@@ -1,0 +1,42 @@
+{
+  "default": "visual",
+  "note": "Hai profile cho checkpoint v3 (thu nghiem). Mac dinh cua repo/GUI/CLI van la checkpoint v2 (results/v2/profiles.json); chi dung v3 khi chi dinh --ckpt checkpoints/run_best_v3.pt.",
+  "profiles": {
+    "visual": {
+      "label": "Tự nhiên (v3)",
+      "description": "Giữ ảnh gần ảnh thật: chỉ tăng saturation nhẹ và nén highlight để giảm cháy sáng; không CLAHE/unsharp. PSNR/SSIM cao nhất trong lưới v3.",
+      "params": {
+        "clahe_clip": 0.0,
+        "clahe_tile": 8,
+        "clahe_strength": 0.5,
+        "detail_gain": 1.0,
+        "gf_radius": 4,
+        "gf_eps": 0.01,
+        "detail_thresh": 0.0,
+        "unsharp_amount": 0.0,
+        "unsharp_sigma": 1.0,
+        "highlight_rolloff": 0.95,
+        "sat_gain": 1.08,
+        "target_mli": 0.0
+      }
+    },
+    "contest": {
+      "label": "Thi đấu (v3)",
+      "description": "Tăng AG bằng guided detail + unsharp vừa phải, giữ sàn PSNR/SSIM/clip. AG thấp hơn profile contest v2 nhưng ít cháy sáng hơn.",
+      "params": {
+        "clahe_clip": 0.0,
+        "clahe_tile": 8,
+        "clahe_strength": 0.5,
+        "detail_gain": 1.8,
+        "gf_radius": 4,
+        "gf_eps": 0.01,
+        "detail_thresh": 0.0,
+        "unsharp_amount": 0.45,
+        "unsharp_sigma": 1.0,
+        "highlight_rolloff": 0.95,
+        "sat_gain": 1.08,
+        "target_mli": 0.0
+      }
+    }
+  }
+}
