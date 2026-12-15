@@ -27,9 +27,10 @@ class DoubleConv(nn.Module):
 
 
 class UNet(nn.Module):
-    def __init__(self, base: int = 32):
+    def __init__(self, base: int = 32, residual: bool = False):
         super().__init__()
         b = base
+        self.residual = residual
         self.e1, self.e2 = DoubleConv(3, b), DoubleConv(b, b * 2)
         self.e3, self.e4 = DoubleConv(b * 2, b * 4), DoubleConv(b * 4, b * 8)
         self.pool = nn.MaxPool2d(2)
@@ -50,6 +51,9 @@ class UNet(nn.Module):
         y3 = self.d3(torch.cat([self.u3(x4), x3], 1))
         y2 = self.d2(torch.cat([self.u2(y3), x2], 1))
         y1 = self.d1(torch.cat([self.u1(y2), x1], 1))
+        if self.residual:
+            # v3: dự đoán phần chênh cộng vào ảnh gốc, giữ cấu trúc đầu vào
+            return torch.clamp(x + self.out(y1), 0.0, 1.0)
         return torch.sigmoid(self.out(y1))
 
 
@@ -64,12 +68,14 @@ def load_checkpoint(path, device="cpu"):
 
 def load_model(path, device="cpu"):
     ck = load_checkpoint(path, device=device)
-    model = UNet(int(ck.get("base", 32)))
+    residual = bool(ck.get("residual", False))
+    model = UNet(int(ck.get("base", 32)), residual=residual)
     model.load_state_dict(ck["model"])
     model.eval().to(device)
     meta = {
         "epoch": int(ck.get("epoch", -1)),
         "val_loss": float(ck.get("val_loss", float("nan"))),
         "base": int(ck.get("base", 32)),
+        "residual": residual,
     }
     return model, meta

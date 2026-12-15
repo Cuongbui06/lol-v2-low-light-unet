@@ -27,17 +27,20 @@ JOBS = [
 
 """),
     ("train_v3.py", "train_lolv2_v3.ipynb", """# ============================================================================
-# LOL-v2 low-light enhancement - UNet v3 (perceptual loss, 1 cell)
+# LOL-v2 low-light enhancement - UNet v3 (BASE=48, residual, perceptual, 1 cell)
 #
 # Cach chay:
-#   1. Add Input -> dataset chua Real_captured (Low/Normal)
-#      + checkpoint v2 (run_best_v2.pt) neu muon fine-tune (khuyen nghi)
+#   1. Add Input -> dataset chua Real_captured (Low/Normal) + Synthetic
+#      (Low/Normal) cho pretrain. (Khong bat buoc checkpoint v2: BASE=48 khac
+#      shape voi v2 BASE=32.)
 #   2. Settings -> Accelerator -> GPU T4, bat Internet (tai weight VGG16)
 #   3. Save Version -> Save & Run All (Commit)
 #
-# v3 = fine-tune tu v2, crop 256, them perceptual (VGG16) + gradient + chroma
-# loss de sua loi "anh mo, bac mau" cua v2. Chon checkpoint theo PSNR + 10*SSIM.
-# Cau hinh o phan CONFIG: CROP, BATCH, EPOCHS, LR, LOL_VGG=0 neu offline.
+# v3 = BASE=48 + residual output (pred = clamp(x + out(y1), 0, 1)),
+# pretrain Synthetic 8 epoch -> fine-tune Real_captured 40 epoch,
+# loss L1 + SSIM + perceptual VGG16 + Sobel + chroma + AG + MLI (khong GAN).
+# Chon checkpoint theo PSNR + 10*SSIM; do LPIPS o Test neu co package lpips.
+# Cau hinh: LOL_PRE_EPOCHS, LOL_EPOCHS, LOL_BATCH, LOL_LR, LOL_VGG=0 neu offline.
 # ============================================================================
 
 """),

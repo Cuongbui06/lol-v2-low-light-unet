@@ -299,8 +299,8 @@ loss = 1.00 * L1(pred, gt)                 # đúng từng pixel
   model không chỉ "chép ảnh" mà còn tối ưu đúng thứ sẽ được chấm.
 - Anchor có trọng số 0.05–0.15, nhỏ hơn L1/SSIM, để không "bịa độ nét" để đẹp
   điểm. Tuy nhiên L1 vẫn chiếm 1.00 nên model có xu hướng làm mượt — đây là
-  lý do cần Lớp 2 và là hướng cải thiện v3 (tăng AG anchor + high-frequency
-  loss).
+  lý do cần Lớp 2 và là hướng cải thiện v3 (`BASE=48`, residual output,
+  pretrain Synthetic, perceptual VGG16 + Sobel + chroma/MLI).
 
 ### 7.4. Lớp 2 — hậu xử lý cổ điển
 
@@ -333,7 +333,8 @@ Hai profile được chọn trên **validation (69 ảnh)**, hai quy tắc khác
 - **Vì sao không đua AG 0.105 của AWF?** Trong 96 cấu hình contest không có điểm
   nào AG ≥ 0.05 mà vẫn `SSIM ≥ 0.60` và `clip < 1%`; AWF có AG = 4× GT Test, đạt
   được nhờ làm nét quá mức. Muốn AG cao hơn mà vẫn đẹp phải **train lại** với
-  perceptual loss (xem `kaggle/train_v3.py`).
+  perceptual loss (pipeline v3: `kaggle/train_v3.py`,
+  `kaggle/HUONG_DAN_TRAIN_KAGGLE.md`).
 
 ### 7.5. Quá trình train
 
@@ -405,8 +406,9 @@ AWF ra `z̄ = 1.4477`, khớp mốc 1.4479 in trong đề. Kết quả Test:
 | AWF (mốc) | 1.683 | 1.046 | 1.632 | 1.430 | 1.448 |
 | GT Test (tham chiếu) | 2.521 | −0.078 | 0.616 | −0.991 | 0.517 |
 
-Cả hai profile đều **vượt mốc AWF** (Thi đấu 1.897, Tự nhiên 1.328 so với
-1.448). `z_AG` vẫn âm, nhưng MLI/CI/E bù lại; đây là tối ưu đúng công thức đề.
+Chỉ profile **Thi đấu vượt mốc AWF** về `z̄` (1.897 > 1.448); profile **Tự nhiên**
+đạt 1.328, **thấp hơn AWF**, đổi lại có PSNR/SSIM cao hơn nhiều và 0/100 ảnh
+clip ≥ 1%. `z_AG` vẫn âm, nhưng MLI/CI/E bù lại; đây là tối ưu đúng công thức đề.
 Xem cách tính và caveat làm tròn ở `README.md` mục 5.
 
 ### 7.8. Đối chiếu với phản biện
@@ -414,7 +416,7 @@ Xem cách tính và caveat làm tròn ở `README.md` mục 5.
 | Phản biện | Đã xử lý |
 |---|---|
 | **1. Chỉ số thấp do tự giới hạn** | Grid trên validation sinh 2 profile: **Thi đấu** (tối đa AG trong sàn + biên an toàn) AG +163%, CI +23% so với UNet thuần; **Tự nhiên** (mặc định) giữ PSNR 19.53 / SSIM 0.795 |
-| **2. L1 làm mượt/nhạt màu** | Lớp 2 + `sat_gain`; model-only vẫn thấp (AG 0.0215) — đã có script v3 (perceptual VGG + gradient + chroma) trong `kaggle/`, chưa train |
+| **2. L1 làm mượt/nhạt màu** | Lớp 2 + `sat_gain`; model-only vẫn thấp (AG 0.0215) — pipeline v3 (`BASE=48`, residual, pretrain Synthetic, perceptual VGG16 + Sobel + chroma/MLI) đã có code + hướng dẫn Kaggle nhưng **chưa train**; checkpoint phát hành vẫn là v2 |
 | **3. Domain shift** | Chốt tham số trên validation với biên an toàn, không tối ưu quá sát sàn; ghi rõ profile sáng hơn GT Test |
 | **4. AMP NaN** | Đã tắt AMP; fp32 không phải bottleneck với 1.93M; T4 không hỗ trợ bf16 |
 | **5. Thiếu tiling/attention/SOTA** | Tiling cho ảnh >3200 px; attention/perceptual/GAN/SOTA ghi ở hướng phát triển |
@@ -429,7 +431,8 @@ web\index.html          giao diện kéo–thả (HTML/CSS/JS, không cần buil
 run_gui.bat             chạy GUI bằng 1 cú nhấp đôi
 predict.py              CLI tăng sáng 1 ảnh / cả thư mục
 requirements.txt
-README.md               báo cáo kỹ thuật của project
+README.md               tóm tắt kết quả & hướng dẫn nhanh
+BAO_CAO_QUY_TRINH.md    báo cáo quy trình, mô hình và kết quả v2
 HUONG_DAN_SU_DUNG.md    tài liệu này
 LICENSE                 giấy phép MIT
 .vscode\
@@ -459,8 +462,13 @@ results\
   v2\profiles_eval\          Test 100 ảnh + ảnh so sánh
   v2\rejected_candidates.json  ứng viên bị loại (clip/Test floor)
 kaggle\
+  train_kaggle.py       train v2 (L1 + SSIM + anchor)
+  train_v3.py           train v3 (BASE=48, residual, pretrain Synthetic,
+                        perceptual VGG16 + Sobel + chroma + AG + MLI)
+  make_notebook.py      sinh notebook 1 cell từ script trong kaggle/
   train_lolv2.ipynb     notebook train v2 trên Kaggle
-  train_lolv2_v3.ipynb  notebook fine-tune v3 (perceptual loss)
+  train_lolv2_v3.ipynb  notebook train v3 trên Kaggle
+  HUONG_DAN_TRAIN_KAGGLE.md  hướng dẫn train v3/v2 trên Kaggle từng bước
 ```
 
 ---
@@ -570,22 +578,28 @@ Lưu ý:
 2. **AG vẫn thấp hơn AWF** (0.0567 vs 0.105). AWF có AG = 4× GT Test; trong
    grid contest 96 cấu hình, ứng viên AG 0.0420 (val) bị loại vì clip 1.21% >
    1%; profile hợp lệ cao nhất có AG val 0.0368 (Test 0.0567). Muốn AG cao hơn
-   mà ảnh vẫn đẹp phải train lại với perceptual loss (`kaggle/train_v3.py`).
+   mà ảnh vẫn đẹp phải train lại với perceptual loss (pipeline v3:
+   `kaggle/train_v3.py`, `kaggle/HUONG_DAN_TRAIN_KAGGLE.md`).
 3. **Model-only AG thấp** (0.0215 < GT 0.0266): L1 loss làm mượt; Lớp 2 bù lại.
 4. **Chất lượng thị giác còn trung bình**: kể cả profile Tự nhiên, ảnh vẫn mượt
    hơn ảnh Normal (PSNR 19.53, SSIM 0.795). Đây là hạn chế của UNet 1.93M +
    loss L1, không phải của hậu xử lý — v3 nhắm đúng điểm này.
+4b. **`z̄` của profile Tự nhiên (1.328) thấp hơn mốc AWF (1.448)**; chỉ profile
+   Thi đấu (1.897) vượt mốc AWF, đổi lại ảnh gắt, halo và nhiều ảnh clip ≥ 1%.
 5. **Tiling chỉ là fallback** cho ảnh >3200 px; 4000×3000 mất ~90 s CPU và có
    thể lệch tông nhẹ do GroupNorm. Ảnh rất lớn nên resize.
 6. **Không xử lý nhiễu mạnh:** ảnh ISO cao sẽ còn hạt.
-7. **Kiến trúc thuần UNet:** chưa có attention; perceptual loss đã viết trong
-   `kaggle/train_v3.py` nhưng chưa train xong nên checkpoint phát hành vẫn là v2.
+7. **Kiến trúc thuần UNet:** chưa có attention; pipeline v3 (`BASE=48`,
+   residual, pretrain Synthetic, perceptual VGG16 + Sobel + chroma/MLI) đã có
+   code + hướng dẫn Kaggle nhưng **chưa train** nên checkpoint phát hành vẫn là
+   v2.
 8. **Chưa so sánh với SOTA** (Retinexformer, KinD++) — chỉ đối chiếu với mốc
    sàn AWF của đề.
 9. **Sàn chỉ đúng theo trung bình (profile Thi đấu):** 40/100 ảnh clip ≥1%
    (max 3.10%), 34/100 ảnh PSNR < 17, 29/100 ảnh SSIM < 0.60. Nếu chấm từng ảnh,
    dùng profile Tự nhiên (0/100 ảnh clip ≥1%).
-10. **Chỉ train trên Real_captured**, chưa dùng bộ Synthetic (900 ảnh 384×384).
+10. **v2 chỉ train trên Real_captured**, chưa dùng bộ Synthetic (900 ảnh
+    384×384); v3 dự kiến pretrain Synthetic 8 epoch nhưng chưa được train.
 
 ---
 
